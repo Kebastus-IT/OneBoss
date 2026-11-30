@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneBoss</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Rubik:wght@400;500;700&display=swap&subset=cyrillic" rel="stylesheet">
+<style>
+/* VOICE occasion: a game's world, a project overview for a teacher and a portfolio
+   IDEA the boss arena at night: the page walks the raid from lobby to leaderboard
+   PICTURE a drawn arena: the boss in the middle, pulsing bullets, three heroes firing back
+   COLOUR wine-black ground, boss red, bone ink; teal archer, steel warrior, leaf druid
+   TYPE Unbounded (chunky game lettering, Cyrillic) + Rubik
+   LAYOUT laptop: title and facts left, arena right; phone: title, arena, facts, then bands */
+:root{color-scheme:dark;--bg:#1a0f13;--panel:#25151b;--panel2:#2e1a21;--line:#45303a;--ink:#f4eadd;--muted:#c4b1a3;--red:#e8463a;--red2:#ff7a6b;--archer:#35c2b5;--warrior:#8fb3e0;--druid:#8cc152}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Rubik,system-ui,sans-serif;overflow-x:clip}
+body.en .ru,body:not(.en) .en{display:none!important}
+h1,h2,h3{font-family:Unbounded,Rubik,sans-serif;line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-size:clamp(44px,8vw,92px);font-weight:800}
+h2{font-size:clamp(28px,4vw,42px);font-weight:800;margin-bottom:12px}
+h3{font-size:19px;font-weight:600}
+p{margin:0 0 12px;max-width:68ch}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{color:var(--muted);font-size:18px;max-width:62ch}
+.split{background:var(--panel)}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:6px 18px;align-items:center;padding:10px max(5vw,16px);max-width:none}
+nav .links{display:flex;gap:18px;overflow-x:auto;flex:1}
+nav b{font-family:Unbounded,sans-serif;color:var(--red);flex:none}
+nav a{color:var(--muted);text-decoration:none;flex:none;font-size:15px;padding:8px 0}
+nav a:hover,nav a:focus-visible{color:var(--ink)}
+.lang{display:flex;flex:none;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--panel)}
+.lang button{font:600 14px Rubik,sans-serif;color:var(--muted);background:none;border:0;border-radius:999px;min-width:48px;min-height:38px;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--red);color:#fff}
+.lang button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media(max-width:900px){nav{position:static}nav .links{display:none}nav .wrap{justify-content:space-between}}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px;align-items:center;max-width:1240px;margin:0 auto}
+.hero .lead{margin-top:18px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:28px}
+.fact{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.fact b{display:block;font-family:Unbounded,sans-serif;font-size:28px;color:var(--red2);line-height:1.1}
+.fact span{color:var(--muted);font-size:14px}
+.fact b span,.phase b span{font-size:inherit;color:inherit}
+.arena{position:relative;border-radius:22px;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#3a1a22,#160b0f 70%);border:1px solid var(--line);aspect-ratio:640/460}
+.arena svg{position:absolute;inset:0;width:100%;height:100%}
+.hp{position:absolute;left:6%;right:6%;top:5%;font-size:13px}
+.hp i{display:block;height:12px;border-radius:6px;background:#3d2129;margin-top:6px;overflow:hidden}
+.hp i::after{content:"";display:block;height:100%;width:62%;background:linear-gradient(90deg,var(--red),var(--red2))}
+.ring circle{animation:pulse 1.6s ease-in-out infinite}
+.ring circle:nth-child(odd){animation-delay:.8s}
+@keyframes pulse{50%{opacity:.3}}
+@media(prefers-reduced-motion:reduce){.ring circle{animation:none}html{scroll-behavior:auto}}
+.route{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:relative}
+.route::before{content:"";position:absolute;left:4%;right:4%;top:21px;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--archer),var(--warrior),var(--druid),var(--red))}
+.route li{position:relative;padding:0 10px}
+.route li::before{content:"";display:block;width:48px;height:48px;border-radius:50%;background:var(--bg);border:6px solid var(--ink);margin-bottom:14px}
+.route h3{font-size:16px;margin-bottom:6px}
+.route p{color:var(--muted);font-size:15px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:24px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.card>svg{width:96px;height:128px;align-self:center}
+.role{color:var(--muted);font-size:15px}
+.card dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;font-size:15px}
+.card dt{font-weight:700;white-space:nowrap}
+.card dd{margin:0;color:var(--muted)}
+.phases{display:grid;grid-template-columns:30fr 40fr 30fr;gap:6px;margin-top:24px}
+.phase{border-radius:14px;padding:16px;background:var(--bg);border-top:8px solid var(--red)}
+.phase:nth-child(2){border-top-color:#c9362c}.phase:nth-child(3){border-top-color:#8f2118}
+.phase b{font-family:Unbounded,sans-serif;font-size:15px;display:block;margin-bottom:6px}
+.phase span{color:var(--muted);font-size:15px}
+.note{color:var(--muted);font-size:14px;margin-top:14px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:12px}
+.erd{min-width:620px;display:block;width:100%;height:auto}
+.stack{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:24px;margin-top:24px}
+.req{background:var(--red);color:#fff;border-radius:18px;padding:22px}
+.req h3,.opt h3{margin-bottom:14px}
+.req ul,.opt ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.req li{background:rgba(0,0,0,.18);border-radius:12px;padding:12px 14px}
+.req li b,.opt li b{display:block;font-size:17px}
+.req li span{font-size:15px;color:#ffe3dd}
+.opt{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
+.opt ul{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opt li{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.opt li span{font-size:15px;color:var(--muted)}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.hero>div:first-child{display:contents}.hero h1,.hero .lead{order:1}.arena{order:2}.facts{order:3;margin-top:0}.route{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:24px}.route::before{display:none}.stack{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:720px){.cards,.opt ul{grid-template-columns:minmax(0,1fr)}.phases{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.route{grid-template-columns:minmax(0,1fr);row-gap:16px}.route li{display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:12px;padding:0}.route li::before{width:24px;height:24px;border-width:4px;margin:2px 0 0;grid-row:span 2}.route h3,.route p{grid-column:2}.fact b{font-size:24px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="h-archer" viewBox="0 0 60 80"><ellipse cx="30" cy="76" rx="17" ry="4" fill="#000" opacity=".35"/><path d="M16 74 L22 38 L38 38 L44 74 Z" fill="#35c2b5"/><path d="M30 38 L44 74 L36 74 Z" fill="#228f86"/><circle cx="30" cy="27" r="9" fill="#e9c9a8"/><path d="M19 30 Q30 4 41 30 L37 26 Q30 14 23 26 Z" fill="#1f8077"/><path d="M48 18 Q60 42 48 66" fill="none" stroke="#d9b38c" stroke-width="3"/><line x1="48" y1="18" x2="48" y2="66" stroke="#f4eadd" stroke-width="1"/><line x1="26" y1="42" x2="52" y2="42" stroke="#f4eadd" stroke-width="2"/></symbol>
+<symbol id="h-warrior" viewBox="0 0 60 80"><ellipse cx="30" cy="76" rx="18" ry="4" fill="#000" opacity=".35"/><rect x="17" y="36" width="26" height="38" rx="6" fill="#8fb3e0"/><rect x="30" y="36" width="13" height="38" rx="6" fill="#6a8fbf"/><circle cx="30" cy="27" r="10" fill="#b9cbe6"/><rect x="22" y="25" width="16" height="4" rx="2" fill="#1a0f13"/><path d="M30 14 L33 6 L36 14 Z" fill="#e8463a"/><ellipse cx="15" cy="52" rx="10" ry="13" fill="#5d7ea9" stroke="#f4eadd" stroke-width="2"/><line x1="47" y1="20" x2="47" y2="64" stroke="#e6edf6" stroke-width="4" stroke-linecap="round"/><line x1="41" y1="56" x2="53" y2="56" stroke="#c9a56a" stroke-width="4" stroke-linecap="round"/></symbol>
+<symbol id="h-druid" viewBox="0 0 60 80"><ellipse cx="30" cy="76" rx="17" ry="4" fill="#000" opacity=".35"/><path d="M14 74 Q22 40 30 36 Q38 40 46 74 Z" fill="#8cc152"/><path d="M30 36 Q38 40 46 74 L34 74 Z" fill="#6a9a3a"/><circle cx="30" cy="27" r="9" fill="#e9c9a8"/><path d="M20 24 Q24 12 30 16 Q36 10 40 24 Q34 18 30 22 Q26 18 20 24 Z" fill="#5a8a2c"/><line x1="10" y1="20" x2="12" y2="72" stroke="#8a5a34" stroke-width="3" stroke-linecap="round"/><circle cx="10" cy="17" r="6" fill="#c6f28a"/><circle cx="10" cy="17" r="10" fill="#c6f28a" opacity=".25"/></symbol>
+</defs>
+</svg>
+
+<nav aria-label="Sections"><div class="wrap">
+<b>OneBoss</b>
+<div class="links">
+<a href="#flow"><span class="ru">Как играть</span><span class="en">How it works</span></a>
+<a href="#heroes"><span class="ru">Персонажи</span><span class="en">Heroes</span></a>
+<a href="#boss"><span class="ru">Босс</span><span class="en">The boss</span></a>
+<a href="#data"><span class="ru">Данные</span><span class="en">Data</span></a>
+<a href="#stack"><span class="ru">Инструменты</span><span class="en">Tools</span></a>
+</div>
+<div class="lang" role="group" aria-label="Language"><button id="btn-ru" type="button" aria-pressed="true">RU</button><button id="btn-en" type="button" aria-pressed="false">EN</button></div>
+</div></nav>
+
+<header class="band">
+<div class="hero">
+<div>
+<h1>OneBoss</h1>
+<p class="lead"><span class="ru">Платформа для кооперативных онлайн-рейдов на одного босса. Игроки создают лобби, зовут друзей по ссылке, выбирают одного из трёх персонажей и дерутся вместе в реальном времени. Бой ведёт сервер, а результаты попадают в историю матчей и таблицу рекордов.</span><span class="en">A platform for co-op online raids against a single boss. Players create a lobby, invite friends with a link, pick one of three heroes and fight together in real time. The server runs the fight, and the results go to match history and the leaderboard.</span></p>
+<div class="facts">
+<div class="fact"><b>1–4</b><span class="ru">игрока в одном рейде</span><span class="en">players per raid</span></div>
+<div class="fact"><b>3</b><span class="ru">персонажа: лучник, воин, друид</span><span class="en">heroes: archer, warrior, druid</span></div>
+<div class="fact"><b><span class="ru">3 фазы</span><span class="en">3 phases</span></b><span class="ru">у босса, каждая злее прошлой</span><span class="en">of the boss, each harder than the last</span></div>
+<div class="fact"><b>4</b><span class="ru">таблицы рекордов: соло, двое, трое, четверо</span><span class="en">leaderboards: solo, duo, trio, squad of four</span></div>
+</div>
+</div>
+<div class="arena" role="img" aria-label="Boss arena: the boss in the middle, a ring of bullets, archer, warrior and druid fighting back">
+<svg viewBox="0 0 640 460" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<ellipse cx="320" cy="370" rx="300" ry="78" fill="#2a141b"/>
+<ellipse cx="320" cy="370" rx="250" ry="58" fill="none" stroke="#45303a" stroke-width="2" stroke-dasharray="10 12"/>
+<ellipse cx="320" cy="300" rx="120" ry="22" fill="#000" opacity=".4"/>
+<g class="ring" id="ring"></g>
+<path d="M235 150 Q205 80 230 60 Q236 110 262 130 Z" fill="#7a1d16"/>
+<path d="M405 150 Q435 80 410 60 Q404 110 378 130 Z" fill="#7a1d16"/>
+<ellipse cx="320" cy="205" rx="118" ry="98" fill="#b8322a"/>
+<path d="M320 107 A118 98 0 0 1 438 205 A118 98 0 0 1 320 303 Q390 205 320 107 Z" fill="#8f2118"/>
+<ellipse cx="300" cy="150" rx="46" ry="22" fill="#e8463a" opacity=".55"/>
+<ellipse cx="283" cy="190" rx="16" ry="11" fill="#ffd9cf"/><ellipse cx="357" cy="190" rx="16" ry="11" fill="#ffd9cf"/>
+<circle cx="287" cy="191" r="5" fill="#1a0f13"/><circle cx="353" cy="191" r="5" fill="#1a0f13"/>
+<path d="M276 238 L292 228 L306 240 L320 228 L334 240 L348 228 L364 238 L350 252 L290 252 Z" fill="#1a0f13"/>
+<path d="M284 232 L292 244 L300 234 M326 234 L334 244 L342 232" stroke="#f4eadd" stroke-width="3" fill="none"/>
+<g stroke-width="2.5" stroke-linecap="round" fill="none">
+<path d="M182 342 Q220 290 262 262" stroke="#35c2b5" stroke-dasharray="6 8"/>
+<path d="M326 352 L322 312" stroke="#8fb3e0"/>
+<path d="M452 344 Q420 300 378 270" stroke="#8cc152" stroke-dasharray="2 8"/>
+</g>
+<use href="#h-archer" x="140" y="330" width="72" height="96"/>
+<use href="#h-warrior" x="286" y="345" width="80" height="106"/>
+<use href="#h-druid" x="430" y="330" width="72" height="96"/>
+</svg>
+<div class="hp"><span class="ru">Босс · фаза 2</span><span class="en">Boss · phase 2</span><i></i></div>
+</div>
+</div>
+</header>
+
+<section class="band split" id="flow"><div class="wrap">
+<h2><span class="ru">От регистрации до рекорда — шесть шагов</span><span class="en">From sign-up to the leaderboard in six steps</span></h2>
+<p class="lead"><span class="ru">Бой — только часть системы. Вокруг него аккаунты, лобби с хостом, приглашения, история матчей и рейтинг.</span><span class="en">The fight is only part of the system. Around it are accounts, lobbies with a host, invites, match history and rankings.</span></p>
+<ol class="route">
+<li><h3><span class="ru">Аккаунт</span><span class="en">Account</span></h3><p><span class="ru">Регистрация, вход и личный профиль со статистикой.</span><span class="en">Sign up, log in and get a profile with your stats.</span></p></li>
+<li><h3><span class="ru">Лобби</span><span class="en">Lobby</span></h3><p><span class="ru">Создай своё или найди открытое в списке. Создатель — хост: меняет настройки и может исключить игрока.</span><span class="en">Create your own or join an open one from the list. The creator is the host: they change settings and can remove players.</span></p></li>
+<li><h3><span class="ru">Приглашение</span><span class="en">Invite</span></h3><p><span class="ru">Отправь друзьям ссылку. Если она утекла, хост выпускает новую.</span><span class="en">Send your friends a link. If it leaks, the host issues a new one.</span></p></li>
+<li><h3><span class="ru">Персонаж</span><span class="en">Hero</span></h3><p><span class="ru">Каждый выбирает героя и жмёт «Готов». Бой начинает хост.</span><span class="en">Everyone picks a hero and hits Ready. The host starts the fight.</span></p></li>
+<li><h3><span class="ru">Бой</span><span class="en">Fight</span></h3><p><span class="ru">Все вместе в реальном времени. Победа — босс повержен, поражение — пали все.</span><span class="en">Everyone together in real time. You win when the boss falls and lose when everyone does.</span></p></li>
+<li><h3><span class="ru">Итоги</span><span class="en">Results</span></h3><p><span class="ru">Матч попадает в историю, самые быстрые победы — в таблицу рекордов.</span><span class="en">The match goes to history, and the fastest wins make the leaderboard.</span></p></li>
+</ol>
+</div></section>
+
+<section class="band" id="heroes"><div class="wrap">
+<h2><span class="ru">Три готовых персонажа</span><span class="en">Three ready-made heroes</span></h2>
+<p class="lead"><span class="ru">У каждого своё оружие и два умения. Числа и умения предварительные, баланс настраивается по ходу работы, а новых героев можно добавить позже.</span><span class="en">Each has a weapon and two abilities. Numbers and abilities are preliminary: balance gets tuned along the way, and new heroes can be added later.</span></p>
+<div class="cards">
+<article class="card" style="border-top:6px solid var(--archer)"><svg viewBox="0 0 60 80" aria-hidden="true"><use href="#h-archer"/></svg><h3><span class="ru">Лучник</span><span class="en">Archer</span></h3><div class="role"><span class="ru">Урон с дистанции</span><span class="en">Ranged damage</span></div><dl><dt><span class="ru">Оружие</span><span class="en">Weapon</span></dt><dd><span class="ru">Лук: быстрые выстрелы, большая дальность</span><span class="en">Bow: fast shots, long range</span></dd><dt>Q</dt><dd><span class="ru">Град стрел — урон по области</span><span class="en">Arrow rain: area damage</span></dd><dt>E</dt><dd><span class="ru">Отскок — рывок назад</span><span class="en">Leap: dash backwards</span></dd></dl></article>
+<article class="card" style="border-top:6px solid var(--warrior)"><svg viewBox="0 0 60 80" aria-hidden="true"><use href="#h-warrior"/></svg><h3><span class="ru">Воин</span><span class="en">Warrior</span></h3><div class="role"><span class="ru">Ближний бой, защита команды</span><span class="en">Melee, protects the team</span></div><dl><dt><span class="ru">Оружие</span><span class="en">Weapon</span></dt><dd><span class="ru">Меч: удар по дуге перед собой</span><span class="en">Sword: an arc swing in front</span></dd><dt>Q</dt><dd><span class="ru">Щит — меньше урона на несколько секунд</span><span class="en">Shield: less damage taken for a few seconds</span></dd><dt>E</dt><dd><span class="ru">Провокация — босс атакует воина</span><span class="en">Taunt: the boss attacks the warrior</span></dd></dl></article>
+<article class="card" style="border-top:6px solid var(--druid)"><svg viewBox="0 0 60 80" aria-hidden="true"><use href="#h-druid"/></svg><h3><span class="ru">Друид</span><span class="en">Druid</span></h3><div class="role"><span class="ru">Поддержка и лечение</span><span class="en">Support and healing</span></div><dl><dt><span class="ru">Оружие</span><span class="en">Weapon</span></dt><dd><span class="ru">Посох: медленные снаряды</span><span class="en">Staff: slow projectiles</span></dd><dt>Q</dt><dd><span class="ru">Роща — зона лечения на земле</span><span class="en">Grove: a healing zone on the ground</span></dd><dt>E</dt><dd><span class="ru">Корни — замедляют босса</span><span class="en">Roots: slow the boss down</span></dd></dl></article>
+</div>
+<p class="note"><span class="ru">Управление: WASD — движение, мышь — прицел, левая кнопка — атака, Q и E — умения. Одинаковые герои в одном рейде разрешены, огня по своим нет.</span><span class="en">Controls: WASD to move, mouse to aim, left click to attack, Q and E for abilities. Duplicate heroes in one raid are allowed, and there is no friendly fire.</span></p>
+</div></section>
+
+<section class="band split" id="boss"><div class="wrap">
+<h2><span class="ru">Один босс, три фазы</span><span class="en">One boss, three phases</span></h2>
+<p class="lead"><span class="ru">Ширина полосы — доля здоровья босса, которую занимает фаза. Перед каждой атакой есть предупреждение, а здоровье босса растёт с числом игроков.</span><span class="en">Each band's width is the share of the boss's health that phase covers. Every attack is telegraphed, and the boss's health grows with the number of players.</span></p>
+<div class="phases">
+<div class="phase"><b>100–70%</b><span class="ru">Веера пуль и прицельные выстрелы по ближайшему игроку.</span><span class="en">Bullet fans and aimed shots at the nearest player.</span></div>
+<div class="phase"><b>70–30%</b><span class="ru">Добавляются рывок через арену и опасные зоны на земле.</span><span class="en">Adds a charge across the arena and danger zones on the ground.</span></div>
+<div class="phase"><b><span class="ru">Ниже 30%</span><span class="en">Below 30%</span></b><span class="ru">Атаки быстрее, босс призывает помощников.</span><span class="en">Faster attacks, and the boss summons minions.</span></div>
+</div>
+</div></section>
+
+<section class="band" id="data"><div class="wrap">
+<h2><span class="ru">Данные: четыре сущности, пять связей</span><span class="en">Data: four entities, five relationships</span></h2>
+<p class="lead"><span class="ru">Концептуальная схема базы в нотации Чена: сущности в прямоугольниках, атрибуты в овалах, связи в ромбах.</span><span class="en">The conceptual database model in Chen notation: entities in rectangles, attributes in ovals, relationships in diamonds.</span></p>
+<div class="scroll">
+<svg class="erd" viewBox="0 0 680 755" role="img" aria-label="ERD: User creates Lobby (1:N), User joins Lobby (N:1), Lobby holds Match (1:N), User participates in Match with Character (M:N:1)">
+<path fill="none" stroke="#a8968a" stroke-width="1" d="M195 200H255M375 200H435M170 222V275H255M460 222V275H375M248 293L270 282M500 222V290M500 350V418M130 222V440H240M360 440H435M300 470V568M70 129L100 178M130 83V178M185 128L160 178M408 128L450 178M458 83L485 178M535 83L515 178M565 134L545 178M430 514L460 462M490 561V462M560 514L530 462M585 410L565 425M215 639L255 612M300 673V612M385 639L345 612M196 590H235M235 381L275 422M300 372V410M366 381L325 422"/>
+<g id="erd-nodes"></g>
+</svg>
+</div>
+<p class="note"><span class="ru">Подчёркнут первичный ключ, 1, N, M — кратность связи. Игрок может быть только в одном лобби одновременно. «participates» — тернарная связь: в каждом участии один игрок, один матч и один персонаж, а урон, лечение и смерти — атрибуты самой связи.</span><span class="en">Underlined attributes are primary keys; 1, N and M show cardinality. A player can be in only one lobby at a time. "participates" is a ternary relationship: each participation links one player, one match and one hero, and damage, healing and deaths belong to the relationship itself.</span></p>
+</div></section>
+
+<section class="band split" id="stack"><div class="wrap">
+<h2><span class="ru">Инструменты</span><span class="en">Tools</span></h2>
+<p class="lead"><span class="ru">Три обязательных по заданию и набор, который мы планируем использовать. Второй список может меняться по ходу работы.</span><span class="en">Three required by the assignment, plus the set we plan to use. The second list may change as the work goes on.</span></p>
+<div class="stack">
+<div class="req"><h3><span class="ru">Обязательные</span><span class="en">Required</span></h3><ul>
+<li><b>Node.js + Express</b><span class="ru">Сервер: аккаунты, лобби, бой, рекорды</span><span class="en">Server: accounts, lobbies, the fight, leaderboard</span></li>
+<li><b>React</b><span class="ru">Клиент: все экраны и отрисовка боя</span><span class="en">Client: every screen and the fight view</span></li>
+<li><b>MongoDB</b><span class="ru">База: пользователи, персонажи, лобби, матчи</span><span class="en">Database: users, heroes, lobbies, matches</span></li>
+</ul></div>
+<div class="opt"><h3><span class="ru">Возможные</span><span class="en">Planned</span></h3><ul>
+<li><b>Socket.io</b><span class="ru">Лобби и бой в реальном времени</span><span class="en">Real-time lobby and fight</span></li>
+<li><b>Canvas 2D</b><span class="ru">Рисует арену, героев и босса</span><span class="en">Draws the arena, heroes and boss</span></li>
+<li><b>React Router</b><span class="ru">Переходы между экранами</span><span class="en">Navigation between screens</span></li>
+<li><b>Mongoose</b><span class="ru">Модели и связи в MongoDB</span><span class="en">Models and relations in MongoDB</span></li>
+<li><b>JWT + cookie</b><span class="ru">Вход в аккаунт</span><span class="en">Staying logged in</span></li>
+<li><b>Zod</b><span class="ru">Проверка форм на клиенте и сервере</span><span class="en">Form checks on client and server</span></li>
+<li><b>Vite</b><span class="ru">Быстрая сборка клиента</span><span class="en">Fast client builds</span></li>
+<li><b>Vitest</b><span class="ru">Тесты игровой логики</span><span class="en">Tests for game logic</span></li>
+<li><b>MongoDB Atlas</b><span class="ru">База в облаке</span><span class="en">Hosted database</span></li>
+<li><b>Render / Railway</b><span class="ru">Хостинг сервера</span><span class="en">Server hosting</span></li>
+</ul></div>
+</div>
+</div></section>
+
+<footer class="band"><div class="wrap"><span class="ru">OneBoss · учебный fullstack-проект в паре</span><span class="en">OneBoss · a fullstack course project built in a pair</span></div></footer>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ent=[['User',65,178],['Lobby',435,178],['Match',435,418],['Character',235,568]];
+const dia=[['creates',315,200,30],['joins',315,275,28],['holds',500,320,30],['participates',300,440,30]];
+const att=[['id',70,112,24,1],['username',130,66,38],['email',195,112,34],['id',400,112,24,1],['status',450,66,34],['name',540,66,34],['invite_code',580,118,44],['joined_at',212,308,40],['id',420,530,24,1],['duration',490,578,42],['victory',568,530,36],['boss_phase',610,395,44],['key',200,655,30,1],['name',300,690,34],['max_hp',400,655,38],['speed',160,590,36],['damage',210,370,34],['healing',300,355,36],['deaths',390,370,34]];
+const card=[['1',212,190],['N',420,190],['N',178,250],['1',468,250],['1',508,272],['N',508,404],['M',138,345],['N',418,432],['1',308,545]];
+const T=(x,y,t,extra)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="central" '+extra+'>'+esc(t)+'</text>';
+document.getElementById('erd-nodes').innerHTML=
+ent.map(([n,x,y])=>'<rect x="'+x+'" y="'+y+'" width="130" height="44" rx="6" fill="#3a1d24" stroke="#e8463a" stroke-width="1.5"/>'+T(x+65,y+22,n,'fill="#f4eadd" font-size="15" font-weight="700"')).join('')+
+dia.map(([n,x,y,h])=>'<polygon points="'+(x-60)+','+y+' '+x+','+(y-h)+' '+(x+60)+','+y+' '+x+','+(y+h)+'" fill="#173533" stroke="#35c2b5" stroke-width="1.5"/>'+T(x,y,n,'fill="#f4eadd" font-size="13"')).join('')+
+att.map(([n,x,y,r,pk])=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+r+'" ry="17" fill="#1a0f13" stroke="#a8968a"/>'+T(x,y,n,'fill="#f4eadd" font-size="12"'+(pk?' text-decoration="underline"':''))).join('')+
+card.map(([t,x,y])=>'<text x="'+x+'" y="'+y+'" fill="#ff7a6b" font-size="13" font-weight="700">'+t+'</text>').join('');
+let b='';
+for(let i=0;i<28;i++){const a=i/28*Math.PI*2,r=150+(i%2)*22;b+='<circle cx="'+(320+Math.cos(a)*r).toFixed(1)+'" cy="'+(200+Math.sin(a)*r*0.62).toFixed(1)+'" r="'+(i%2?5:7)+'" fill="'+(i%2?'#ffb3a8':'#ff7a6b')+'" opacity=".9"/>'}
+document.getElementById('ring').innerHTML=b;
+const ru=document.getElementById('btn-ru'),en=document.getElementById('btn-en');
+const setLang=(l,push)=>{const e=l==='en';document.body.classList.toggle('en',e);document.documentElement.lang=e?'en':'ru';ru.setAttribute('aria-pressed',String(!e));en.setAttribute('aria-pressed',String(e));try{localStorage.setItem('oneboss-lang',l)}catch(_){}if(push&&location.hash!=='#'+l)try{history.replaceState(null,'','#'+l)}catch(_){}};
+ru.addEventListener('click',()=>setLang('ru',true));
+en.addEventListener('click',()=>setLang('en',true));
+const fromHash=()=>{const h=location.hash.slice(1);return h==='en'||h==='ru'?h:null};
+window.addEventListener('hashchange',()=>{const h=fromHash();if(h)setLang(h,false)});
+let saved=null;try{saved=localStorage.getItem('oneboss-lang')}catch(_){}
+setLang(fromHash()||saved||'ru',false);
+}
+</script>
+</body>
+</html>

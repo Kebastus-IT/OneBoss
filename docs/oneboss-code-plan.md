@@ -120,3 +120,16 @@ Next block:
 
 - Added WASD movement at 80 world pixels per second, normalized diagonals, a bounded foot point, pointer-facing poses, and a local halo.
 - Run from `client`: `npm.cmd run dev`. Awaiting the user's movement, edge-sliding and facing acceptance check before Block 3.
+
+## Block 3 preview
+
+- The boss uses its native-size face and fist assets; the attack strip is sliced into eight 64 × 128 cells, including transparent padding. The visible first fist begins 24 pixels below the strip origin.
+- Temporary controls: Space replays the attack, [ and ] step between frames, and I returns to idle. Hold times in `BossPreview.ts` are provisional; the first ground-contact frame still needs visual confirmation.
+- Awaiting the user's frame-by-frame and alignment check before advancing.
+
+## Block 4 local multiplayer
+
+- `arena` is the shared room type; each connection has its own Colyseus session ID. The server validates movement and aim, owns position and facing, and broadcasts player snapshots.
+- Start `npm.cmd run dev` in `server`, then `npm.cmd run dev` in `client`. Open the client in two windows. `VITE_GAME_SERVER_URL` can override the default same-host port 3000 endpoint.
+- The user reported that the local two-window game works and stays well synchronized. The boss preview remains a local-only test; its attack is not synchronized. Partner agreement on the production split remains open.
+

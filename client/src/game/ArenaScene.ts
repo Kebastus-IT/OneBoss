@@ -5,31 +5,32 @@ import upUrl from './assets/archer/oneboss_archer_up_test_sheet.png'
 import leftUrl from './assets/archer/oneboss_archer_left_test_sheet.png'
 import rightUrl from './assets/archer/oneboss_archer_right_test_sheet.png'
 import { GameInput } from './input'
+import { BossPreview } from './BossPreview'
+import { MatchClient, type Player } from './matchClient'
 
 const textures = {
   room: 'room',
   archer: { down: 'archer-down', up: 'archer-up', left: 'archer-left', right: 'archer-right' },
 }
 
-// The spawn position is the archer's foot point in the 400 × 225 world.
-const ARCHER_SPAWN = { x: 200, y: 170 }
-const SPEED = 80 // world pixels per second
-// The small foot hitbox stays inside the floor rectangle.
-const FLOOR = { left: 0, right: 400, top: 68, bottom: 225 }
-const FOOT = { halfWidth: 5, height: 4 }
-
 export class ArenaScene extends Phaser.Scene {
-  // "!"" means promise it'll be assgined before I use it, but not in the constructor
-  // : typescript uses it to tell what type it'll be.
-  private controls!: GameInput // input reader
-  private archer!: Phaser.GameObjects.Image // the image (texture) we use for phaser 
-  private halo!: Phaser.GameObjects.Ellipse // the halo ring under the archer
+  private controls!: GameInput
+  private match!: MatchClient
+  private players = new Map<string, Phaser.GameObjects.Image>() // like .map() but stores an {key: element}, the <> is for typescript types: <key is a string, and the element is the image> 
+  private halo!: Phaser.GameObjects.Ellipse
+  private status!: Phaser.GameObjects.Text
+  private ownId?: string
+  private lastSend = 0
+  private lastPing = 0
+  private pingMs?: number
+  private stopped = false
 
   constructor() {
-    super('arena') // The key identifies this scene to Phaser.
+    super('arena')
   }
 
   preload() {
+    BossPreview.preload(this)
     this.load.image(textures.room, roomUrl)
     this.load.image(textures.archer.down, downUrl)
     this.load.image(textures.archer.up, upUrl)
@@ -38,28 +39,66 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   create() {
+    this.players.clear()
+    this.ownId = undefined
+    this.stopped = false
+    this.lastPing = 0
+    this.pingMs = undefined
     this.add.image(0, 0, textures.room).setOrigin(0).setDisplaySize(400, 225)
-    this.halo = this.add.ellipse(ARCHER_SPAWN.x, ARCHER_SPAWN.y - 2, 22, 8, 0xffef94, 0.5)
-    this.archer = this.add.image(ARCHER_SPAWN.x, ARCHER_SPAWN.y, textures.archer.down)
-      .setOrigin(0.5, 1)
-      .setDisplaySize(32, 32)
-    this.controls = new GameInput(this) // creates the GameInput instance so it can connect to the arena, and use the positions for it's calculations. the "this" is the current arena
+    new BossPreview(this)
+    this.halo = this.add.ellipse(0, 0, 22, 8, 0xffef94, 0.5).setVisible(false)
+    this.status = this.add.text(4, 215, 'Connecting...', {
+      fontFamily: 'monospace', fontSize: '8px', color: '#ffffff', backgroundColor: '#202028',
+    }).setDepth(100)
+    this.controls = new GameInput(this)
+    this.match = new MatchClient()
+    this.events.once('shutdown', () => {
+      this.stopped = true
+      this.match.close()
+    })
+    void this.match.connect(
+      (players, ownId) => { if (!this.stopped) this.renderPlayers(players, ownId) },
+      () => { if (!this.stopped) this.status.setText('Disconnected. Leave and rejoin to retry.') },
+      (pingMs) => { this.pingMs = pingMs },
+    ).catch(() => {
+      if (!this.stopped) this.status.setText('Connection failed. Start server, then rejoin.')
+    })
   }
 
-  update(_time: number, delta: number) {
-    const movement = this.controls.movement()
-    const distance = SPEED * delta / 1000
-    this.archer.x = Phaser.Math.Clamp(this.archer.x + movement.x * distance, FLOOR.left + FOOT.halfWidth, FLOOR.right - FOOT.halfWidth)
-    this.archer.y = Phaser.Math.Clamp(this.archer.y + movement.y * distance, FLOOR.top + FOOT.height, FLOOR.bottom)
-    this.halo.setPosition(this.archer.x, this.archer.y - 2)
-
-    // Aim from the archer's center; the larger axis selects one of four poses.
-    const aim = this.controls.aimFrom(this.archer.x, this.archer.y - 16)
-    if (aim.lengthSq() > 0) {
-      const facing = Math.abs(aim.x) > Math.abs(aim.y)
-        ? (aim.x > 0 ? 'right' : 'left')
-        : (aim.y > 0 ? 'down' : 'up')
-      this.archer.setTexture(textures.archer[facing])
+  private renderPlayers(players: Player[], ownId: string) {
+    this.ownId = ownId
+    const present = new Set(players.map(player => player.id))
+    for (const [id, sprite] of this.players) {
+      if (!present.has(id)) {
+        sprite.destroy()
+        this.players.delete(id)
+      }
     }
+    for (const player of players) {
+      let sprite = this.players.get(player.id)
+      if (!sprite) {
+        sprite = this.add.image(player.x, player.y, textures.archer[player.facing])
+          .setOrigin(0.5, 1).setDisplaySize(32, 32)
+        this.players.set(player.id, sprite)
+      }
+      sprite.setPosition(player.x, player.y).setTexture(textures.archer[player.facing])
+      if (player.id === ownId) this.halo.setPosition(player.x, player.y - 2).setVisible(true)
+    }
+    this.status.setText(`Connected | players: ${players.length} | ping: ${this.pingMs === undefined ? "--" : `${this.pingMs} ms`}`)
+  }
+
+  update(time: number) {
+    if (this.ownId && time - this.lastPing >= 2000) {
+      this.lastPing = time
+      this.match.ping()
+    }
+    if (time - this.lastSend < 50) return
+    this.lastSend = time
+    const local = this.ownId && this.players.get(this.ownId)
+    if (!local) return
+    const movement = document.hasFocus() ? this.controls.movement() : new Phaser.Math.Vector2()
+    const aim = this.controls.aimFrom(local.x, local.y - 16).normalize()
+    this.match.send({ x: movement.x, y: movement.y, aimX: aim.x, aimY: aim.y })
   }
 }
+

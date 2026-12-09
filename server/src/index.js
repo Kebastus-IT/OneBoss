@@ -1,8 +1,26 @@
-import express from 'express';
+import http from 'node:http';
+import app from './app.js';
+import connectDB from './config/db.js';
 
-const app = express();
-app.use(express.json());
+const missing = ['MONGO_URI', 'JWT_SECRET'].filter((name) => !process.env[name]);
+if (missing.length) {
+    console.error(`Missing env variables: ${missing.join(', ')}. Copy .env.example to .env`);
+    process.exit(1);
+}
 
-app.get('/api/health', (req, res) => res.json({ ok: true }));
+await connectDB();
 
-app.listen(3000, () => console.log('Server: http://localhost:3000'));
+const port = Number(process.env.PORT) || 3000;
+
+// A plain http server instead of app.listen(): Socket.io will attach to it later.
+const server = http.createServer(app);
+
+server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+        console.error(`Port ${port} is already in use`);
+        process.exit(1);
+    }
+    throw err;
+});
+
+server.listen(port, () => console.log(`Server: http://localhost:${port}`));

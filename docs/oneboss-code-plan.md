@@ -115,3 +115,8 @@ Next block:
 - The user confirmed the game no longer jumps on load and the scrollbar is gone, and reviewed the new code.
 - Run from `client`: `npm.cmd run dev`. The 16-world-pixel spawn-coordinate exercise has not yet been reported; next is Block 2 after review.
 - A TypeScript project configuration includes Vite's asset declarations for editor support.
+
+## Block 2 in progress
+
+- Added WASD movement at 80 world pixels per second, normalized diagonals, a bounded foot point, pointer-facing poses, and a local halo.
+- Run from `client`: `npm.cmd run dev`. Awaiting the user's movement, edge-sliding and facing acceptance check before Block 3.

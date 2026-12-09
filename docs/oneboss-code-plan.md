@@ -133,3 +133,8 @@ Next block:
 - Start `npm.cmd run dev` in `server`, then `npm.cmd run dev` in `client`. Open the client in two windows. `VITE_GAME_SERVER_URL` can override the default same-host port 3000 endpoint.
 - The user reported that the local two-window game works and stays well synchronized. The boss preview remains a local-only test; its attack is not synchronized. Partner agreement on the production split remains open.
 
+
+## Block 5 fire preview
+
+- Left click sends an exact aim direction. The server applies a 350 ms cooldown, moves arrows at 220 world pixels per second, checks the stationary boss face hitbox and deducts 10 HP per hit; snapshots synchronize arrows and HP.
+- Two-client automated check passed for a hit, cooldown, miss and cleanup. Awaiting the user's diagonal-shot, visual alignment and two-window checks. The boss has no defeat state yet.

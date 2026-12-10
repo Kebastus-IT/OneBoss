@@ -1,6 +1,8 @@
 ﻿import Phaser from 'phaser'
 import roomUrl from './assets/arena/oneboss_room_art_v1_sheet.png'
 import arrowUrl from './assets/projectiles/oneboss_arrow_v1_sheet.png'
+import pulse0Url from './assets/projectiles/pulse-0.png'
+import pulse1Url from './assets/projectiles/pulse-1.png'
 import downUrl from './assets/archer/oneboss_archer_down_test_sheet.png'
 import upUrl from './assets/archer/oneboss_archer_up_test_sheet.png'
 import leftUrl from './assets/archer/oneboss_archer_left_test_sheet.png'
@@ -12,6 +14,7 @@ import { MatchClient, type Player, type CombatState } from './matchClient'
 const textures = {
   room: 'room',
   arrow: 'arrow',
+  pulse: ['pulse-0', 'pulse-1'],
   archer: { down: 'archer-down', up: 'archer-up', left: 'archer-left', right: 'archer-right' },
 }
 
@@ -20,6 +23,9 @@ export class ArenaScene extends Phaser.Scene {
   private match!: MatchClient
   private players = new Map<string, Phaser.GameObjects.Image>() // like .map() but stores an {key: element}, the <> is for typescript types: <key is a string, and the element is the image> 
   private arrows = new Map<string, Phaser.GameObjects.Image>()
+  private pulses = new Map<string, Phaser.GameObjects.Image>()
+  private boss!: BossPreview
+  private localHp = 100
   private bossHealth!: Phaser.GameObjects.Text
   private halo!: Phaser.GameObjects.Ellipse
   private status!: Phaser.GameObjects.Text
@@ -37,6 +43,8 @@ export class ArenaScene extends Phaser.Scene {
     BossPreview.preload(this)
     this.load.image(textures.room, roomUrl)
     this.load.image(textures.arrow, arrowUrl)
+    this.load.image(textures.pulse[0], pulse0Url)
+    this.load.image(textures.pulse[1], pulse1Url)
     this.load.image(textures.archer.down, downUrl)
     this.load.image(textures.archer.up, upUrl)
     this.load.image(textures.archer.left, leftUrl)
@@ -46,12 +54,14 @@ export class ArenaScene extends Phaser.Scene {
   create() {
     this.players.clear()
     this.arrows.clear()
+    this.pulses.clear()
+    this.localHp = 100
     this.ownId = undefined
     this.stopped = false
     this.lastPing = 0
     this.pingMs = undefined
     this.add.image(0, 0, textures.room).setOrigin(0).setDisplaySize(400, 225)
-    new BossPreview(this)
+    this.boss = new BossPreview(this)
     this.halo = this.add.ellipse(0, 0, 22, 8, 0xffef94, 0.5).setVisible(false)
     this.status = this.add.text(4, 215, 'Connecting...', {
       fontFamily: 'monospace', fontSize: '8px', color: '#ffffff', backgroundColor: '#202028',
@@ -94,9 +104,12 @@ export class ArenaScene extends Phaser.Scene {
         this.players.set(player.id, sprite)
       }
       sprite.setPosition(player.x, player.y).setTexture(textures.archer[player.facing])
-      if (player.id === ownId) this.halo.setPosition(player.x, player.y - 2).setVisible(true)
+      if (player.id === ownId) {
+        this.localHp = player.hp
+        this.halo.setPosition(player.x, player.y - 2).setVisible(true)
+      }
     }
-    this.status.setText(`Connected | players: ${players.length} | ping: ${this.pingMs === undefined ? "--" : `${this.pingMs} ms`}`)
+    this.status.setText(`HP: ${this.localHp} | players: ${players.length} | ping: ${this.pingMs === undefined ? "--" : `${this.pingMs} ms`}`)
   }
 
   private fire(pointer: Phaser.Input.Pointer) {
@@ -124,9 +137,27 @@ export class ArenaScene extends Phaser.Scene {
       // The exported arrow points up, so add 90 degrees to the vector angle.
       sprite.setPosition(arrow.x, arrow.y).setRotation(Math.atan2(arrow.dy, arrow.dx) + Math.PI / 2)
     }
+    const pulseIds = new Set(state.pulses.map(pulse => pulse.id))
+    for (const [id, sprite] of this.pulses) {
+      if (!pulseIds.has(id)) {
+        sprite.destroy()
+        this.pulses.delete(id)
+      }
+    }
+    for (const pulse of state.pulses) {
+      let sprite = this.pulses.get(pulse.id)
+      if (!sprite) {
+        sprite = this.add.image(pulse.x, pulse.y, textures.pulse[0]).setDisplaySize(8, 8).setDepth(5)
+        this.pulses.set(pulse.id, sprite)
+      }
+      sprite.setPosition(pulse.x, pulse.y)
+    }
+    this.boss.showSlam(state.slamElapsed)
     this.bossHealth.setText(`Boss HP: ${state.bossHp}`)
   }
   update(time: number) {
+    const pulseTexture = textures.pulse[Math.floor(time / 250) % 2]
+    for (const pulse of this.pulses.values()) pulse.setTexture(pulseTexture)
     if (this.ownId && time - this.lastPing >= 2000) {
       this.lastPing = time
       this.match.ping()
@@ -140,5 +171,6 @@ export class ArenaScene extends Phaser.Scene {
     this.match.send({ x: movement.x, y: movement.y, aimX: aim.x, aimY: aim.y })
   }
 }
+
 
 

@@ -6,16 +6,15 @@ import attackUrl from './assets/boss/oneboss_fist_attack_v2_attack.png'
 const FACE = 'boss-face'
 const IDLE = 'boss-fist-idle'
 const ATTACK = 'boss-fist-attack'
-// Milliseconds for each frame, left to right. Frames 1 and 2 are the wind-up.
+// Frame 5 (index 4) is the provisional impact at 680 ms.
 const FRAME_HOLDS = [160, 160, 260, 100, 220, 160, 140, 160]
+const IMPACT_MS = 680
 const FIST = { x: 260, stripTop: 8 }
 
 export class BossPreview {
   private idle: Phaser.GameObjects.Image
   private attack: Phaser.GameObjects.Sprite
-  private label: Phaser.GameObjects.Text
-  private timer?: Phaser.Time.TimerEvent
-  private frame = 0
+  private warning: Phaser.GameObjects.Ellipse
 
   static preload(scene: Phaser.Scene) {
     scene.load.image(FACE, faceUrl)
@@ -23,65 +22,26 @@ export class BossPreview {
     scene.load.spritesheet(ATTACK, attackUrl, { frameWidth: 64, frameHeight: 128 })
   }
 
-  constructor(private scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene) {
     scene.add.image(200, 0, FACE).setOrigin(0.5, 0)
-    // Frame 0's visible fist starts 24 pixels below the strip's top.
+    this.warning = scene.add.ellipse(FIST.x, 126, 42, 16, 0xff5733, 0.45).setVisible(false)
     this.idle = scene.add.image(FIST.x, FIST.stripTop + 24, IDLE).setOrigin(0.5, 0)
     this.attack = scene.add.sprite(FIST.x, FIST.stripTop, ATTACK, 0)
       .setOrigin(0.5, 0).setVisible(false)
-    this.label = scene.add.text(4, 4, 'SPACE: slam  [ / ]: frame  I: idle', {
-      fontFamily: 'monospace', fontSize: '7px', color: '#ffffff', backgroundColor: '#202028',
-    }).setScrollFactor(0).setDepth(100)
-    scene.input.keyboard!.on('keydown-SPACE', this.play, this)
-    scene.input.keyboard!.on('keydown-OPEN_BRACKET', this.previousFrame, this)
-    scene.input.keyboard!.on('keydown-CLOSED_BRACKET', this.nextFrame, this)
-    scene.input.keyboard!.on('keydown-I', this.showIdle, this)
-    scene.events.once('shutdown', this.cleanup, this)
   }
 
-  private showFrame(frame: number) {
-    this.frame = frame
-    this.idle.setVisible(false)
-    this.attack.setVisible(true).setFrame(frame)
-    this.label.setText(`SPACE: slam  [ / ]: frame  I: idle  |  frame ${frame + 1}/8`)
-  }
-
-  private play() {
-    this.timer?.remove(false)
-    this.playFrame(0)
-  }
-
-  private playFrame(frame: number) {
-    this.showFrame(frame)
-    this.timer = this.scene.time.delayedCall(FRAME_HOLDS[frame], () => {
-      if (frame === FRAME_HOLDS.length - 1) this.showIdle()
-      else this.playFrame(frame + 1)
-    })
-  }
-
-  private previousFrame() {
-    this.timer?.remove(false)
-    this.showFrame((this.frame + FRAME_HOLDS.length - 1) % FRAME_HOLDS.length)
-  }
-
-  private nextFrame() {
-    this.timer?.remove(false)
-    this.showFrame((this.frame + 1) % FRAME_HOLDS.length)
-  }
-
-  private showIdle() {
-    this.timer?.remove(false)
-    this.attack.setVisible(false)
-    this.idle.setVisible(true)
-    this.label.setText('SPACE: slam  [ / ]: frame  I: idle')
-  }
-
-  private cleanup() {
-    this.timer?.remove(false)
-    const keyboard = this.scene.input.keyboard!
-    keyboard.off('keydown-SPACE', this.play, this)
-    keyboard.off('keydown-OPEN_BRACKET', this.previousFrame, this)
-    keyboard.off('keydown-CLOSED_BRACKET', this.nextFrame, this)
-    keyboard.off('keydown-I', this.showIdle, this)
+  // The room sends the current attack time, so joining mid-slam shows the right pose.
+  showSlam(elapsed: number | null) {
+    this.idle.setVisible(elapsed === null)
+    this.attack.setVisible(elapsed !== null)
+    this.warning.setVisible(elapsed !== null && elapsed < IMPACT_MS)
+    if (elapsed === null) return
+    let remaining = elapsed
+    let frame = 0
+    while (frame < FRAME_HOLDS.length - 1 && remaining >= FRAME_HOLDS[frame]) {
+      remaining -= FRAME_HOLDS[frame]
+      frame++
+    }
+    this.attack.setFrame(frame)
   }
 }

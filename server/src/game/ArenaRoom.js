@@ -1,5 +1,7 @@
 ﻿import { Room } from '@colyseus/core';
-import { BOSS_MAX_HP, SHOT_DAMAGE, SHOT_SPEED, SHOT_COOLDOWN_MS, hitsBoss } from './combat.js';
+import { BOSS_MAX_HP, SHOT_DAMAGE, SHOT_SPEED, SHOT_COOLDOWN_MS, hitsBoss,
+  SLAM_FIRST_MS, SLAM_INTERVAL_MS, SLAM_IMPACT_MS, SLAM_DURATION_MS, SLAM_ORIGIN,
+  PULSE_SPEED, PULSE_DAMAGE, PLAYER_MAX_HP, hitsPlayer } from './combat.js';
 
 const SPEED = 80;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -10,6 +12,12 @@ export class ArenaRoom extends Room {
   arrows = new Map();
   nextArrowId = 0;
   bossHp = BOSS_MAX_HP;
+  pulses = new Map();
+  nextPulseId = 0;
+  elapsedMs = 0;
+  nextSlamAt = SLAM_FIRST_MS;
+  slamStartedAt = null;
+  slamImpacted = false;
 
   onCreate() {
     this.onMessage('ping', (client, sentAt) => {
@@ -48,7 +56,23 @@ export class ArenaRoom extends Room {
     });
 
     this.setSimulationInterval((delta) => {
-      const seconds = Math.min(delta, 100) / 1000;
+      const tickMs = Math.min(delta, 100);
+      const seconds = tickMs / 1000;
+      this.elapsedMs += tickMs;
+      if (this.elapsedMs >= this.nextSlamAt) {
+        this.slamStartedAt = this.nextSlamAt;
+        this.nextSlamAt += SLAM_INTERVAL_MS;
+        this.slamImpacted = false;
+      }
+      const slamElapsed = this.slamStartedAt === null ? null : this.elapsedMs - this.slamStartedAt;
+      if (slamElapsed !== null && slamElapsed >= SLAM_IMPACT_MS && !this.slamImpacted) {
+        this.slamImpacted = true;
+        for (const angle of [-Math.PI / 3, -Math.PI / 6, 0, Math.PI / 6, Math.PI / 3]) {
+          const id = String(this.nextPulseId++);
+          this.pulses.set(id, { id, x: SLAM_ORIGIN.x, y: SLAM_ORIGIN.y,
+            dx: Math.sin(angle), dy: Math.cos(angle) });
+        }
+      }
       for (const player of this.players.values()) {
         // Stop if a browser loses focus or stops sending input.
         if (Date.now() - player.lastInput > 500) player.moveX = player.moveY = 0;
@@ -68,15 +92,35 @@ export class ArenaRoom extends Room {
           arrow.y = nextY;
         }
       }
-      this.broadcast('players', Array.from(this.players, ([id, p]) => ({ id, x: p.x, y: p.y, facing: p.facing })));
-      this.broadcast('combat', { arrows: Array.from(this.arrows.values()), bossHp: this.bossHp });
+      for (const [id, pulse] of this.pulses) {
+        const nextX = pulse.x + pulse.dx * PULSE_SPEED * seconds;
+        const nextY = pulse.y + pulse.dy * PULSE_SPEED * seconds;
+        let hit = false;
+        for (const player of this.players.values()) {
+          if (hitsPlayer(pulse.x, pulse.y, nextX, nextY, player.x, player.y - 2)) {
+            player.hp = Math.max(0, player.hp - PULSE_DAMAGE);
+            hit = true;
+            break;
+          }
+        }
+        if (hit || nextX < 0 || nextX > 400 || nextY < 0 || nextY > 225) {
+          this.pulses.delete(id);
+        } else {
+          pulse.x = nextX;
+          pulse.y = nextY;
+        }
+      }
+      this.broadcast('players', Array.from(this.players, ([id, p]) => ({ id, x: p.x, y: p.y, facing: p.facing, hp: p.hp })));
+      this.broadcast('combat', { arrows: Array.from(this.arrows.values()), bossHp: this.bossHp,
+        pulses: Array.from(this.pulses.values()),
+        slamElapsed: slamElapsed !== null && slamElapsed < SLAM_DURATION_MS ? slamElapsed : null });
     }, 50);
   }
 
   onJoin(client) {
     this.players.set(client.sessionId, {
       x: 200 + (this.players.size % 3 - 1) * 32, y: 170,
-      moveX: 0, moveY: 0, facing: 'down', lastInput: Date.now(), lastShot: 0,
+      moveX: 0, moveY: 0, facing: 'down', hp: PLAYER_MAX_HP, lastInput: Date.now(), lastShot: 0,
     });
   }
 
@@ -84,5 +128,6 @@ export class ArenaRoom extends Room {
     this.players.delete(client.sessionId);
   }
 }
+
 
 

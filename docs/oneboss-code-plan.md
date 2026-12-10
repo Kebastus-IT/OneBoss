@@ -138,3 +138,9 @@ Next block:
 
 - Left click sends an exact aim direction. The server applies a 350 ms cooldown, moves arrows at 220 world pixels per second, checks the stationary boss face hitbox and deducts 10 HP per hit; snapshots synchronize arrows and HP.
 - Two-client automated check passed for a hit, cooldown, miss and cleanup. Awaiting the user's diagonal-shot, visual alignment and two-window checks. The boss has no defeat state yet.
+
+## Block 6 shared slam
+
+- The server schedules a slam every 5 seconds, starting 2.5 seconds into the room. Frame 5 of 8 (index 4) is the provisional impact at 680 ms; five pulses spawn at (260, 126). Players begin with 100 HP; each pulse deals 20 damage.
+- Extracted two transparent 24 × 24 PNG frames from the supplied GIF; its recorded timing is 250 ms per frame. The client draws them at 8 × 8 world pixels and animates them locally; collision and speed remain server-owned.
+- A two-client automated test observed warning, projectiles, consistent damage and a successful dodge. Awaiting the user's visual and timing check before Block 7. The old local preview keys are replaced by the shared attack.

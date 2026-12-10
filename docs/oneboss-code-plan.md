@@ -144,3 +144,19 @@ Next block:
 - The server schedules a slam every 5 seconds, starting 2.5 seconds into the room. Frame 5 of 8 (index 4) is the provisional impact at 680 ms; five pulses spawn at (260, 126). Players begin with 100 HP; each pulse deals 20 damage.
 - Extracted two transparent 24 × 24 PNG frames from the supplied GIF; its recorded timing is 250 ms per frame. The client draws them at 8 × 8 world pixels and animates them locally; collision and speed remain server-owned.
 - A two-client automated test observed warning, projectiles, consistent damage and a successful dodge. Awaiting the user's visual and timing check before Block 7. The old local preview keys are replaced by the shared attack.
+
+## Block 7 finish and retry
+
+- The server declares victory when the boss reaches 0 HP, or defeat when every connected player reaches 0 HP. If both happen in the same simulation tick, victory takes priority. Downed players cannot move or fire.
+- Any connected player can request a retry. A run ID prevents duplicate requests from resetting the next run; the room restores HP, positions, cooldowns and a single fresh attack schedule, and clears projectiles.
+- Two-client automated check passed for victory, simultaneous retry, defeat and a second reset. Awaiting the user's full visual playtest and review; no hosting or partner integration has been verified.
+
+## Leave cleanup
+
+- Phaser game destruction emits a scene `destroy` event rather than the `shutdown` event used by scene stops. The scene now closes its room on either event, once; a connection that finishes after closure also leaves immediately.
+- Eight repeated SDK join/leave cycles retained the same room and removed the departing player each time. Browser Play/Leave verification remains for the user because browser automation was unavailable in this session.
+
+## Individual return to the shared run
+
+- After a result, Retry starts a fresh shared run only for its requester. Other connected players remain inactive until they press Play, then join that same ongoing run at full starting HP. Inactive players cannot move, fire, take damage or prevent party defeat.
+- Two-client automated test verified that a waiting player stays inactive, cannot move or fire, and can join without resetting the current run or boss HP. Awaiting browser playtest.

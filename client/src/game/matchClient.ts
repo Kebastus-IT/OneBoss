@@ -1,8 +1,8 @@
 ﻿import { Client, type Room } from '@colyseus/sdk'
 
-export type Player = { id: string, x: number, y: number, facing: 'up' | 'down' | 'left' | 'right', hp: number }
+export type Player = { id: string, x: number, y: number, facing: 'up' | 'down' | 'left' | 'right', hp: number, active: boolean }
 export type Arrow = { id: string, x: number, y: number, dx: number, dy: number }
-export type CombatState = { arrows: Arrow[], bossHp: number, pulses: Arrow[], slamElapsed: number | null }
+export type CombatState = { arrows: Arrow[], bossHp: number, pulses: Arrow[], slamElapsed: number | null, outcome: 'playing' | 'victory' | 'defeat', runId: number }
 export type PlayerInput = { x: number, y: number, aimX: number, aimY: number }
 
 export class MatchClient {
@@ -25,6 +25,10 @@ export class MatchClient {
 
   fire(x: number, y: number) {
     this.room?.send('fire', { x, y })
+  }
+
+  retry(runId: number) {
+    this.room?.send('retry', runId)
   }
 
   ping() {

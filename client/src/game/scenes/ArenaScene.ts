@@ -1,15 +1,15 @@
 ﻿import Phaser from 'phaser'
-import roomUrl from './assets/arena/oneboss_room_art_v1_sheet.png'
-import arrowUrl from './assets/projectiles/oneboss_arrow_v1_sheet.png'
-import pulse0Url from './assets/projectiles/pulse-0.png'
-import pulse1Url from './assets/projectiles/pulse-1.png'
-import downUrl from './assets/archer/oneboss_archer_down_test_sheet.png'
-import upUrl from './assets/archer/oneboss_archer_up_test_sheet.png'
-import leftUrl from './assets/archer/oneboss_archer_left_test_sheet.png'
-import rightUrl from './assets/archer/oneboss_archer_right_test_sheet.png'
-import { GameInput } from './input'
-import { BossPreview } from './BossPreview'
-import { MatchClient, type Player, type CombatState } from './matchClient'
+import roomUrl from '../assets/arena/oneboss_room_art_v1_sheet.png'
+import arrowUrl from '../assets/projectiles/oneboss_arrow_v1_sheet.png'
+import pulse0Url from '../assets/projectiles/pulse-0.png'
+import pulse1Url from '../assets/projectiles/pulse-1.png'
+import downUrl from '../assets/archer/oneboss_archer_down_test_sheet.png'
+import upUrl from '../assets/archer/oneboss_archer_up_test_sheet.png'
+import leftUrl from '../assets/archer/oneboss_archer_left_test_sheet.png'
+import rightUrl from '../assets/archer/oneboss_archer_right_test_sheet.png'
+import { GameInput } from '../input/GameInput'
+import { BossPreview } from '../rendering/BossPreview'
+import { MatchClient, type Player, type CombatState } from '../network/MatchClient'
 
 const textures = {
   room: 'room',
@@ -219,6 +219,7 @@ export class ArenaScene extends Phaser.Scene {
     this.match.send({ x: movement.x, y: movement.y, aimX: aim.x, aimY: aim.y })
   }
 }
+
 
 
 

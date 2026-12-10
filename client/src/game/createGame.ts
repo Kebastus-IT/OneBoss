@@ -1,5 +1,5 @@
 ﻿import Phaser from 'phaser'
-import { ArenaScene } from './ArenaScene'
+import { ArenaScene } from './scenes/ArenaScene'
 
 export function createGame(parent: HTMLElement) {
   return new Phaser.Game({
@@ -15,3 +15,4 @@ export function createGame(parent: HTMLElement) {
     scene: ArenaScene,
   })
 }
+

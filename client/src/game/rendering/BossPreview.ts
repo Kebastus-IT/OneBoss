@@ -1,7 +1,7 @@
 ﻿import Phaser from 'phaser'
-import faceUrl from './assets/boss/oneboss_masonry_face_v2.png'
-import idleUrl from './assets/boss/oneboss_masonry_fist_v2.png'
-import attackUrl from './assets/boss/oneboss_fist_attack_v2_attack.png'
+import faceUrl from '../assets/boss/oneboss_masonry_face_v2.png'
+import idleUrl from '../assets/boss/oneboss_masonry_fist_v2.png'
+import attackUrl from '../assets/boss/oneboss_fist_attack_v2_attack.png'
 
 const FACE = 'boss-face'
 const IDLE = 'boss-fist-idle'
@@ -45,3 +45,4 @@ export class BossPreview {
     this.attack.setFrame(frame)
   }
 }
+

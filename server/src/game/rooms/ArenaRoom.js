@@ -1,7 +1,7 @@
 ﻿import { Room } from '@colyseus/core';
 import { BOSS_MAX_HP, SHOT_DAMAGE, SHOT_SPEED, SHOT_COOLDOWN_MS, hitsBoss,
   SLAM_FIRST_MS, SLAM_INTERVAL_MS, SLAM_IMPACT_MS, SLAM_DURATION_MS, SLAM_ORIGIN,
-  PULSE_SPEED, PULSE_DAMAGE, PLAYER_MAX_HP, hitsPlayer } from './combat.js';
+  PULSE_SPEED, PULSE_DAMAGE, PLAYER_MAX_HP, hitsPlayer } from '../rules/combat.js';
 
 const SPEED = 80;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -173,6 +173,7 @@ export class ArenaRoom extends Room {
     this.players.delete(client.sessionId);
   }
 }
+
 
 
 

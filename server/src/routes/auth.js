@@ -23,6 +23,8 @@ const registerSchema = z.object({
 const loginSchema = z.object({
     username: z.string().trim(),
     password: z.string(),
+    // "Remember me" tick: false = stay signed in only until the browser is closed
+    remember: z.boolean().default(true),
 });
 
 router.post('/register', authLimiter, validate(registerSchema), register);

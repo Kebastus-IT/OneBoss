@@ -37,13 +37,13 @@ export async function register(req, res) {
 }
 
 export async function login(req, res) {
-    const { username, password } = req.body;
+    const { username, password, remember } = req.body;
     const user = await User.findOne({ username }).select('+passwordHash');
     if (!user || !(await argon2.verify(user.passwordHash, password))) {
         return res.status(401).json({ error: 'Invalid username or password' });
     }
 
-    setAuthCookie(res, user.id);
+    setAuthCookie(res, user.id, remember);
     return res.status(200).json(user.toPublic());
 }
 
@@ -57,9 +57,11 @@ export function logout(req, res) {
     return res.json({ ok: true });
 }
 
-function setAuthCookie(res, userId) {
+// remember = false: a cookie without maxAge, which the browser drops when it is closed
+function setAuthCookie(res, userId, remember = true) {
     const token = jwt.sign({ userId }, process.env.JWT_SECRET, { expiresIn: '7d' });
-    res.cookie('token', token, cookieOptions);
+    const { maxAge, ...sessionOnly } = cookieOptions;
+    res.cookie('token', token, remember ? cookieOptions : sessionOnly);
 }
 
 function takenError(field) {

@@ -1,3 +1,6 @@
+import { defineRoom, defineServer } from '@colyseus/core';
+import { WebSocketTransport } from '@colyseus/ws-transport';
+import { ArenaRoom } from './game/rooms/ArenaRoom.js';
 import http from 'node:http';
 import app from './app.js';
 import connectDB from './config/db.js';
@@ -23,4 +26,12 @@ server.on('error', (err) => {
     throw err;
 });
 
-server.listen(port, () => console.log(`Server: http://localhost:${port}`));
+const httpServer = createServer(app);
+const gameServer = defineServer({
+  transport: new WebSocketTransport({ server: httpServer }),
+  rooms: { arena: defineRoom(ArenaRoom) },
+});
+const port = Number(process.env.PORT) || 3000;
+await gameServer.listen(port);
+console.log(`Server: http://localhost:${port}`);
+

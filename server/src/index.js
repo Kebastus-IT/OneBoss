@@ -1,9 +1,9 @@
+import http from 'node:http';
 import { defineRoom, defineServer } from '@colyseus/core';
 import { WebSocketTransport } from '@colyseus/ws-transport';
-import { ArenaRoom } from './game/rooms/ArenaRoom.js';
-import http from 'node:http';
 import app from './app.js';
 import connectDB from './config/db.js';
+import { ArenaRoom } from './game/rooms/ArenaRoom.js';
 
 const missing = ['MONGO_URI', 'JWT_SECRET'].filter((name) => !process.env[name]);
 if (missing.length) {
@@ -15,7 +15,8 @@ await connectDB();
 
 const port = Number(process.env.PORT) || 3000;
 
-// A plain http server instead of app.listen(): Socket.io will attach to it later.
+// One server for both: Express answers /api, Colyseus takes the game's
+// WebSocket connections and its /matchmake requests, and hands the rest to Express.
 const server = http.createServer(app);
 
 server.on('error', (err) => {
@@ -26,12 +27,10 @@ server.on('error', (err) => {
     throw err;
 });
 
-const httpServer = createServer(app);
 const gameServer = defineServer({
-  transport: new WebSocketTransport({ server: httpServer }),
-  rooms: { arena: defineRoom(ArenaRoom) },
+    transport: new WebSocketTransport({ server }),
+    rooms: { arena: defineRoom(ArenaRoom) },
 });
-const port = Number(process.env.PORT) || 3000;
+
 await gameServer.listen(port);
 console.log(`Server: http://localhost:${port}`);
-

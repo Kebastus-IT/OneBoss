@@ -1,10 +1,10 @@
 import { useId, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { ApiError } from '../../api/auth.js'
-import { stubPath } from '../../utils/stubPath.js'
 
-// Where players go once they are signed in. Swap for the lobby when it exists.
-const AFTER_AUTH = stubPath('Лобби (после входа)')
+// Where players go once they are signed in: the New Room window until the room list exists.
+// Creating a room leads to the stub for now (pages/NewRoomScreen.jsx).
+const AFTER_AUTH = '/lobby/new'
 
 /*
   What is wrong right now. Warning names are the keys in layout.json (warnings.messages):

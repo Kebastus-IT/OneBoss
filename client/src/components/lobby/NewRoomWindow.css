@@ -1,0 +1,153 @@
+/*
+  Widgets of the lobby windows (NewRoomWindow.jsx), on top of DungeonPanel.css.
+  Each field or button shows one frame of its strip: the kit sprites stretched to its size,
+  side by side (lib/nineSlice.js). --frame picks the frame; --w, --h and --frames come from the code.
+*/
+
+.kit-field,
+.kit-button {
+  --frame: 0;
+
+  position: absolute;
+  display: block;
+  background-repeat: no-repeat;
+  background-size: calc(var(--s) * var(--w) * var(--frames) * 1px) calc(var(--s) * var(--h) * 1px);
+  background-position: calc(var(--s) * var(--w) * var(--frame) * -1px) 0;
+  image-rendering: pixelated;
+}
+
+/* Field frames: normal, focus, error */
+.kit-field:focus-within {
+  --frame: 1;
+}
+
+.kit-field.is-error {
+  --frame: 2;
+}
+
+/* Button frames: grey normal, hover, pressed, disabled, then the same four in red */
+.kit-button {
+  --tone: 0;
+  --state: 0;
+  --frame: calc(var(--tone) + var(--state));
+
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* CREATE, and the players button that is picked */
+.kit-button--red,
+.kit-choice:has(:checked) {
+  --tone: 4;
+}
+
+.kit-button:hover {
+  --state: 1;
+}
+
+.kit-button:active {
+  --state: 2;
+}
+
+.kit-button:disabled {
+  --state: 3;
+  cursor: default;
+}
+
+.kit-button:focus-visible,
+.kit-choice:has(:focus-visible) {
+  outline: var(--px1) solid var(--focus);
+  outline-offset: calc(var(--px1) * -1);
+}
+
+/* The players buttons are radio buttons: arrow keys move between them */
+.kit-choices {
+  position: absolute;
+  inset: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  pointer-events: none;
+}
+
+.kit-choice {
+  pointer-events: auto;
+}
+
+/* A word from oneboss_text_sprites.png */
+.kit-word {
+  position: absolute;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+/* An empty name: the field shakes by 3, 2, 1 art pixels, 40 ms a step, as on the login window */
+.kit-field[data-shake='a'] {
+  animation: kit-shake-a 320ms steps(1, end);
+}
+
+.kit-field[data-shake='b'] {
+  animation: kit-shake-b 320ms steps(1, end);
+}
+
+@keyframes kit-shake-a {
+  12.5% {
+    translate: calc(var(--px1) * -3) 0;
+  }
+  25% {
+    translate: calc(var(--px1) * 3) 0;
+  }
+  37.5% {
+    translate: calc(var(--px1) * -2) 0;
+  }
+  50% {
+    translate: calc(var(--px1) * 2) 0;
+  }
+  62.5% {
+    translate: calc(var(--px1) * -1) 0;
+  }
+  75% {
+    translate: var(--px1) 0;
+  }
+  87.5%,
+  100% {
+    translate: 0 0;
+  }
+}
+
+@keyframes kit-shake-b {
+  12.5% {
+    translate: calc(var(--px1) * -3) 0;
+  }
+  25% {
+    translate: calc(var(--px1) * 3) 0;
+  }
+  37.5% {
+    translate: calc(var(--px1) * -2) 0;
+  }
+  50% {
+    translate: calc(var(--px1) * 2) 0;
+  }
+  62.5% {
+    translate: calc(var(--px1) * -1) 0;
+  }
+  75% {
+    translate: var(--px1) 0;
+  }
+  87.5%,
+  100% {
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-field[data-shake] {
+    animation: none;
+  }
+}

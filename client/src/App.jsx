@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router'
 import EntryScreens from './pages/EntryScreens.jsx'
+import NewRoomScreen from './pages/NewRoomScreen.jsx'
 import StubPage from './pages/StubPage.jsx'
 
 export default function App() {
@@ -12,6 +13,7 @@ export default function App() {
         <Route path="login" />
         <Route path="signup" />
       </Route>
+      <Route path="/lobby/new" element={<NewRoomScreen />} />
       <Route path="/stub" element={<StubPage />} />
       {/* Any address that has no screen yet also lands on the stub */}
       <Route path="*" element={<StubPage />} />

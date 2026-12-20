@@ -1,0 +1,576 @@
+{
+  "schemaVersion": 1,
+  "image": "oneboss_ui_kit.png",
+  "size": {
+    "w": 296,
+    "h": 16
+  },
+  "sprites": [
+    {
+      "id": "field_error",
+      "kind": "panel",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 16
+      },
+      "center": {
+        "x": 3,
+        "y": 3,
+        "w": 18,
+        "h": 10
+      },
+      "insets": {
+        "left": 3,
+        "top": 3,
+        "right": 3,
+        "bottom": 3
+      },
+      "centerMode": "stretch",
+      "godot": {
+        "regionRect": {
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 16
+        },
+        "textureMargins": {
+          "left": 3,
+          "top": 3,
+          "right": 3,
+          "bottom": 3
+        },
+        "axisStretchHorizontal": "stretch",
+        "axisStretchVertical": "stretch"
+      },
+      "unity": {
+        "spriteBorder": {
+          "x": 3,
+          "y": 3,
+          "z": 3,
+          "w": 3
+        },
+        "sliceType": "Sliced"
+      }
+    },
+    {
+      "id": "field_focus",
+      "kind": "panel",
+      "rect": {
+        "x": 25,
+        "y": 0,
+        "w": 24,
+        "h": 16
+      },
+      "center": {
+        "x": 28,
+        "y": 3,
+        "w": 18,
+        "h": 10
+      },
+      "insets": {
+        "left": 3,
+        "top": 3,
+        "right": 3,
+        "bottom": 3
+      },
+      "centerMode": "stretch",
+      "godot": {
+        "regionRect": {
+          "x": 25,
+          "y": 0,
+          "w": 24,
+          "h": 16
+        },
+        "textureMargins": {
+          "left": 3,
+          "top": 3,
+          "right": 3,
+          "bottom": 3
+        },
+        "axisStretchHorizontal": "stretch",
+        "axisStretchVertical": "stretch"
+      },
+      "unity": {
+        "spriteBorder": {
+          "x": 3,
+          "y": 3,
+          "z": 3,
+          "w": 3
+        },
+        "sliceType": "Sliced"
+      }
+    },
+    {
+      "id": "field_normal",
+      "kind": "panel",
+      "rect": {
+        "x": 50,
+        "y": 0,
+        "w": 24,
+        "h": 16
+      },
+      "center": {
+        "x": 53,
+        "y": 3,
+        "w": 18,
+        "h": 10
+      },
+      "insets": {
+        "left": 3,
+        "top": 3,
+        "right": 3,
+        "bottom": 3
+      },
+      "centerMode": "stretch",
+      "godot": {
+        "regionRect": {
+          "x": 50,
+          "y": 0,
+          "w": 24,
+          "h": 16
+        },
+        "textureMargins": {
+          "left": 3,
+          "top": 3,
+          "right": 3,
+          "bottom": 3
+        },
+        "axisStretchHorizontal": "stretch",
+        "axisStretchVertical": "stretch"
+      },
+      "unity": {
+        "spriteBorder": {
+          "x": 3,
+          "y": 3,
+          "z": 3,
+          "w": 3
+        },
+        "sliceType": "Sliced"
+      }
+    },
+    {
+      "id": "btn_grey",
+      "kind": "button",
+      "state": "normal",
+      "rect": {
+        "x": 75,
+        "y": 0,
+        "w": 24,
+        "h": 16
+      },
+      "center": {
+        "x": 77,
+        "y": 3,
+        "w": 20,
+        "h": 10
+      },
+      "insets": {
+        "left": 2,
+        "top": 3,
+        "right": 2,
+        "bottom": 3
+      },
+      "centerMode": "stretch",
+      "godot": {
+        "regionRect": {
+          "x": 75,
+          "y": 0,
+          "w": 24,
+          "h": 16
+        },
+        "textureMargins": {
+          "left": 2,
+          "top": 3,
+          "right": 2,
+          "bottom": 3
+        },
+        "axisStretchHorizontal": "stretch",
+        "axisStretchVertical": "stretch"
+      },
+      "unity": {
+        "spriteBorder": {
+          "x": 2,
+          "y": 3,
+          "z": 2,
+          "w": 3
+        },
+        "sliceType": "Sliced"
+      }
+    },
+    {
+      "id": "btn_grey",
+      "kind": "button",
+      "state": "hover",
+      "rect": {
+        "x": 100,
+        "y": 0,
+        "w": 24,
+        "h": 16
+      },
+      "center": {
+        "x": 102,
+        "y": 3,
+        "w": 20,
+        "h": 10
+      },
+      "insets": {
+        "left": 2,
+        "top": 3,
+        "right": 2,
+        "bottom": 3
+      },
+      "centerMode": "stretch",
+      "godot": {
+        "regionRect": {
+          "x": 100,
+          "y": 0,
+          "w": 24,
+          "h": 16
+        },
+        "textureMargins": {
+          "left": 2,
+          "top": 3,
+          "right": 2,
+          "bottom": 3
+        },
+        "axisStretchHorizontal": "stretch",
+        "axisStretchVertical": "stretch"
+      },
+      "unity": {
+        "spriteBorder": {
+          "x": 2,
+          "y": 3,
+          "z": 2,
+          "w": 3
+        },
+        "sliceType": "Sliced"
+      }
+    },
+    {
+      "id": "btn_grey",
+      "kind": "button",
+      "state": "pressed",
+      "rect": {
+        "x": 125,
+        "y": 0,
+        "w": 24,
+        "h": 16
+      },
+      "center": {
+        "x": 127,
+        "y": 3,
+        "w": 20,
+        "h": 10
+      },
+      "insets": {
+        "left": 2,
+        "top": 3,
+        "right": 2,
+        "bottom": 3
+      },
+      "centerMode": "stretch",
+      "godot": {
+        "regionRect": {
+          "x": 125,
+          "y": 0,
+          "w": 24,
+          "h": 16
+        },
+        "textureMargins": {
+          "left": 2,
+          "top": 3,
+          "right": 2,
+          "bottom": 3
+        },
+        "axisStretchHorizontal": "stretch",
+        "axisStretchVertical": "stretch"
+      },
+      "unity": {
+        "spriteBorder": {
+          "x": 2,
+          "y": 3,
+          "z": 2,
+          "w": 3
+        },
+        "sliceType": "Sliced"
+      }
+    },
+    {
+      "id": "btn_grey",
+      "kind": "button",
+      "state": "disabled",
+      "rect": {
+        "x": 150,
+        "y": 0,
+        "w": 24,
+        "h": 16
+      },
+      "center": {
+        "x": 152,
+        "y": 3,
+        "w": 20,
+        "h": 10
+      },
+      "insets": {
+        "left": 2,
+        "top": 3,
+        "right": 2,
+        "bottom": 3
+      },
+      "centerMode": "stretch",
+      "godot": {
+        "regionRect": {
+          "x": 150,
+          "y": 0,
+          "w": 24,
+          "h": 16
+        },
+        "textureMargins": {
+          "left": 2,
+          "top": 3,
+          "right": 2,
+          "bottom": 3
+        },
+        "axisStretchHorizontal": "stretch",
+        "axisStretchVertical": "stretch"
+      },
+      "unity": {
+        "spriteBorder": {
+          "x": 2,
+          "y": 3,
+          "z": 2,
+          "w": 3
+        },
+        "sliceType": "Sliced"
+      }
+    },
+    {
+      "id": "btn_red",
+      "kind": "button",
+      "state": "normal",
+      "rect": {
+        "x": 175,
+        "y": 0,
+        "w": 24,
+        "h": 16
+      },
+      "center": {
+        "x": 177,
+        "y": 3,
+        "w": 20,
+        "h": 10
+      },
+      "insets": {
+        "left": 2,
+        "top": 3,
+        "right": 2,
+        "bottom": 3
+      },
+      "centerMode": "stretch",
+      "godot": {
+        "regionRect": {
+          "x": 175,
+          "y": 0,
+          "w": 24,
+          "h": 16
+        },
+        "textureMargins": {
+          "left": 2,
+          "top": 3,
+          "right": 2,
+          "bottom": 3
+        },
+        "axisStretchHorizontal": "stretch",
+        "axisStretchVertical": "stretch"
+      },
+      "unity": {
+        "spriteBorder": {
+          "x": 2,
+          "y": 3,
+          "z": 2,
+          "w": 3
+        },
+        "sliceType": "Sliced"
+      }
+    },
+    {
+      "id": "btn_red",
+      "kind": "button",
+      "state": "hover",
+      "rect": {
+        "x": 200,
+        "y": 0,
+        "w": 24,
+        "h": 16
+      },
+      "center": {
+        "x": 202,
+        "y": 3,
+        "w": 20,
+        "h": 10
+      },
+      "insets": {
+        "left": 2,
+        "top": 3,
+        "right": 2,
+        "bottom": 3
+      },
+      "centerMode": "stretch",
+      "godot": {
+        "regionRect": {
+          "x": 200,
+          "y": 0,
+          "w": 24,
+          "h": 16
+        },
+        "textureMargins": {
+          "left": 2,
+          "top": 3,
+          "right": 2,
+          "bottom": 3
+        },
+        "axisStretchHorizontal": "stretch",
+        "axisStretchVertical": "stretch"
+      },
+      "unity": {
+        "spriteBorder": {
+          "x": 2,
+          "y": 3,
+          "z": 2,
+          "w": 3
+        },
+        "sliceType": "Sliced"
+      }
+    },
+    {
+      "id": "btn_red",
+      "kind": "button",
+      "state": "pressed",
+      "rect": {
+        "x": 225,
+        "y": 0,
+        "w": 24,
+        "h": 16
+      },
+      "center": {
+        "x": 227,
+        "y": 3,
+        "w": 20,
+        "h": 10
+      },
+      "insets": {
+        "left": 2,
+        "top": 3,
+        "right": 2,
+        "bottom": 3
+      },
+      "centerMode": "stretch",
+      "godot": {
+        "regionRect": {
+          "x": 225,
+          "y": 0,
+          "w": 24,
+          "h": 16
+        },
+        "textureMargins": {
+          "left": 2,
+          "top": 3,
+          "right": 2,
+          "bottom": 3
+        },
+        "axisStretchHorizontal": "stretch",
+        "axisStretchVertical": "stretch"
+      },
+      "unity": {
+        "spriteBorder": {
+          "x": 2,
+          "y": 3,
+          "z": 2,
+          "w": 3
+        },
+        "sliceType": "Sliced"
+      }
+    },
+    {
+      "id": "btn_red",
+      "kind": "button",
+      "state": "disabled",
+      "rect": {
+        "x": 250,
+        "y": 0,
+        "w": 24,
+        "h": 16
+      },
+      "center": {
+        "x": 252,
+        "y": 3,
+        "w": 20,
+        "h": 10
+      },
+      "insets": {
+        "left": 2,
+        "top": 3,
+        "right": 2,
+        "bottom": 3
+      },
+      "centerMode": "stretch",
+      "godot": {
+        "regionRect": {
+          "x": 250,
+          "y": 0,
+          "w": 24,
+          "h": 16
+        },
+        "textureMargins": {
+          "left": 2,
+          "top": 3,
+          "right": 2,
+          "bottom": 3
+        },
+        "axisStretchHorizontal": "stretch",
+        "axisStretchVertical": "stretch"
+      },
+      "unity": {
+        "spriteBorder": {
+          "x": 2,
+          "y": 3,
+          "z": 2,
+          "w": 3
+        },
+        "sliceType": "Sliced"
+      }
+    },
+    {
+      "id": "caret",
+      "kind": "icon",
+      "rect": {
+        "x": 275,
+        "y": 0,
+        "w": 1,
+        "h": 8
+      }
+    },
+    {
+      "id": "checkbox_off",
+      "kind": "icon",
+      "rect": {
+        "x": 277,
+        "y": 0,
+        "w": 9,
+        "h": 9
+      }
+    },
+    {
+      "id": "checkbox_on",
+      "kind": "icon",
+      "rect": {
+        "x": 287,
+        "y": 0,
+        "w": 9,
+        "h": 9
+      }
+    }
+  ]
+}

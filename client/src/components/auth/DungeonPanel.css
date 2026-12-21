@@ -1,0 +1,234 @@
+/* --s (set in DungeonPanel.jsx) is how many screen pixels one art pixel takes */
+.dungeon {
+  --px1: calc(var(--s) * 1px); /* one art pixel */
+  --focus: #ffc83d; /* keyboard focus on buttons: the yellow of the filter over the video */
+  --text: #e0dce8;
+  --pixel-font: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  position: relative;
+  flex: none;
+}
+
+.dungeon:not(.is-ready) {
+  visibility: hidden;
+}
+
+.dungeon__art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+/* Covers the whole window, so its children are placed against the picture */
+.dungeon__form {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+}
+
+/* Pieces of the sprite sheets laid over the window, scaled as crisply as the window itself */
+.dungeon__field,
+.dungeon__tick,
+.dungeon__warning {
+  position: absolute;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+/* ---- Text fields (DungeonField.jsx). The frame numbers come from layout.json ---- */
+
+.dungeon__field {
+  --frame: var(--f-normal);
+
+  display: block;
+  background-size: calc(var(--s) * var(--fw) * var(--frames) * 1px) calc(var(--s) * var(--fh) * 1px);
+  background-position: calc(var(--s) * var(--fw) * var(--frame) * -1px) 0;
+}
+
+.dungeon__field:focus-within {
+  --frame: var(--f-focus);
+}
+
+.dungeon__field.is-error {
+  --frame: var(--f-error);
+}
+
+/* The shake: the shake frames one after another, each shown for the same time */
+.dungeon__field[data-shake='a'] {
+  animation: dungeon-field-shake-a var(--shake-time) steps(var(--shake-count), jump-none);
+}
+
+.dungeon__field[data-shake='b'] {
+  animation: dungeon-field-shake-b var(--shake-time) steps(var(--shake-count), jump-none);
+}
+
+@keyframes dungeon-field-shake-a {
+  from {
+    background-position-x: calc(var(--s) * var(--fw) * var(--shake-from) * -1px);
+  }
+  to {
+    background-position-x: calc(var(--s) * var(--fw) * var(--shake-to) * -1px);
+  }
+}
+
+@keyframes dungeon-field-shake-b {
+  from {
+    background-position-x: calc(var(--s) * var(--fw) * var(--shake-from) * -1px);
+  }
+  to {
+    background-position-x: calc(var(--s) * var(--fw) * var(--shake-to) * -1px);
+  }
+}
+
+/* The real input: transparent, the field picture shows through */
+.dungeon__input {
+  position: absolute;
+  margin: 0;
+  padding: 0 calc(var(--s) * 3px);
+  border: 0;
+  border-radius: 0;
+  outline: none; /* the field turns orange instead */
+  background: transparent;
+  color: var(--text);
+  caret-color: var(--focus);
+  font: 700 calc(var(--s) * 7px) / 1 var(--pixel-font);
+  appearance: none;
+}
+
+/* Keep the browser's autofill from painting the field light blue or yellow */
+.dungeon__input:autofill {
+  -webkit-text-fill-color: var(--text);
+  transition: background-color 0s 100000s;
+}
+
+/* The typed text moves with the frame: shake_offsets_px from layout.json, 1/8 of the time each */
+.dungeon__input[data-shake='a'] {
+  animation: dungeon-text-shake-a var(--shake-time) steps(1, end);
+}
+
+.dungeon__input[data-shake='b'] {
+  animation: dungeon-text-shake-b var(--shake-time) steps(1, end);
+}
+
+@keyframes dungeon-text-shake-a {
+  12.5% {
+    translate: calc(var(--px1) * -3) 0;
+  }
+  25% {
+    translate: calc(var(--px1) * 3) 0;
+  }
+  37.5% {
+    translate: calc(var(--px1) * -2) 0;
+  }
+  50% {
+    translate: calc(var(--px1) * 2) 0;
+  }
+  62.5% {
+    translate: calc(var(--px1) * -1) 0;
+  }
+  75% {
+    translate: var(--px1) 0;
+  }
+  87.5%,
+  100% {
+    translate: 0 0;
+  }
+}
+
+@keyframes dungeon-text-shake-b {
+  12.5% {
+    translate: calc(var(--px1) * -3) 0;
+  }
+  25% {
+    translate: calc(var(--px1) * 3) 0;
+  }
+  37.5% {
+    translate: calc(var(--px1) * -2) 0;
+  }
+  50% {
+    translate: calc(var(--px1) * 2) 0;
+  }
+  62.5% {
+    translate: calc(var(--px1) * -1) 0;
+  }
+  75% {
+    translate: var(--px1) 0;
+  }
+  87.5%,
+  100% {
+    translate: 0 0;
+  }
+}
+
+/* ---- Buttons and links: invisible, the picture shows them; a light or dark veil on hover/press ---- */
+
+.dungeon__button {
+  position: absolute;
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.dungeon__button::after {
+  content: '';
+  position: absolute;
+  inset: var(--px1); /* inside the dark outline */
+}
+
+.dungeon__button:hover::after {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.dungeon__button:active::after {
+  background: rgb(0 0 0 / 0.25);
+}
+
+/* While the request is on its way */
+.dungeon__button:disabled {
+  cursor: progress;
+}
+
+.dungeon__button:disabled::after {
+  background: rgb(0 0 0 / 0.35);
+}
+
+.dungeon__button:focus-visible,
+.dungeon__remember:has(:focus-visible) {
+  outline: var(--px1) solid var(--focus);
+  outline-offset: calc(var(--px1) * -1);
+}
+
+/* ---- "Remember me": the tick from checkbox_sheet.png, the caption is in the window ---- */
+
+.dungeon__remember {
+  position: absolute;
+  cursor: pointer;
+}
+
+.dungeon__remember:hover {
+  background: rgb(255 255 255 / 0.06);
+}
+
+.dungeon__tick {
+  pointer-events: none;
+}
+
+/* ---- Warnings (DungeonWarnings.jsx): pictures from warnings_sheet.png ---- */
+
+.dungeon__warnings {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dungeon__field[data-shake],
+  .dungeon__input[data-shake] {
+    animation: none;
+  }
+}

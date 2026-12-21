@@ -1,23 +1,20 @@
-﻿import { useState } from 'react'
-import GameView from './game/GameView.jsx'
-import './App.css'
+import { Route, Routes } from 'react-router'
+import EntryScreens from './pages/EntryScreens.jsx'
+import StubPage from './pages/StubPage.jsx'
 
-function App() {
-  const [playing, setPlaying] = useState(false)
-
+export default function App() {
   return (
-    <main>
-      <h1>OneBoss</h1>
-      {playing ? (
-        <>
-          <button type="button" onClick={() => setPlaying(false)}>Leave game</button>
-          <GameView />
-        </>
-      ) : (
-        <button type="button" onClick={() => setPlaying(true)}>Play</button>
-      )}
-    </main>
+    <Routes>
+      {/* Title, login and sign-up share one background and slide between each other.
+          EntryScreens picks the screen by the address, so these child routes have no element. */}
+      <Route element={<EntryScreens />}>
+        <Route index />
+        <Route path="login" />
+        <Route path="signup" />
+      </Route>
+      <Route path="/stub" element={<StubPage />} />
+      {/* Any address that has no screen yet also lands on the stub */}
+      <Route path="*" element={<StubPage />} />
+    </Routes>
   )
 }
-
-export default App

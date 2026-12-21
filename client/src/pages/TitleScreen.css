@@ -1,0 +1,55 @@
+/* --px (set from TitleScreen.jsx) is how many screen pixels one art pixel takes */
+.title {
+  flex: 1;
+  display: flex;
+}
+
+.title__hit {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--px) * 18px);
+  padding: 24px 0 8svh;
+  margin: 0;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+.title__hit:focus {
+  outline: none;
+}
+
+.title__logo,
+.title__tap canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+/* Lift the logo a little without moving the prompt below it */
+.title__logo {
+  transform: translateY(calc(var(--px) * -14px));
+}
+
+/* Full-width strip; the canvas inside is a little wider and centred */
+.title__tap {
+  position: relative;
+  align-self: stretch;
+  display: block;
+  overflow: hidden;
+}
+
+.title__tap canvas {
+  position: absolute;
+  top: 0;
+}
+
+/* Keyboard focus (Tab): mark the band */
+.title__hit:focus-visible .title__tap {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}

@@ -1,0 +1,68 @@
+.entry {
+  /* The screen going away speeds up; the new one slows down as it lands.
+     The new one waits until the old one is almost off screen, so the two windows never touch
+     (at 350ms and less they still overlap on a laptop screen). */
+  --leave: 600ms;
+  --arrive: 650ms;
+  --arrive-delay: 450ms;
+
+  position: relative;
+  isolation: isolate;
+  height: 100svh;
+  overflow: hidden;
+}
+
+/* Each screen fills the whole window; during a change two of them are on top of each other */
+.entry__layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.entry__layer.is-leaving-up {
+  animation: entry-out-up var(--leave) cubic-bezier(0.55, 0, 1, 0.45) forwards;
+}
+
+.entry__layer.is-leaving-down {
+  animation: entry-out-down var(--leave) cubic-bezier(0.55, 0, 1, 0.45) forwards;
+}
+
+.entry__layer.is-from-below {
+  animation: entry-in-from-below var(--arrive) cubic-bezier(0.16, 1, 0.3, 1) var(--arrive-delay) backwards;
+}
+
+.entry__layer.is-from-above {
+  animation: entry-in-from-above var(--arrive) cubic-bezier(0.16, 1, 0.3, 1) var(--arrive-delay) backwards;
+}
+
+@keyframes entry-out-up {
+  to {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes entry-out-down {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes entry-in-from-below {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes entry-in-from-above {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
+/* A screen with one window in the middle (login, sign-up) */
+.entry__center {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

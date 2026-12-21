@@ -1,0 +1,326 @@
+{
+ "login": {
+  "fields": {
+   "username": {
+    "x": 48,
+    "y": 61,
+    "w": 128,
+    "h": 15,
+    "sprite_x": 43,
+    "sprite_y": 59
+   },
+   "password": {
+    "x": 48,
+    "y": 101,
+    "w": 128,
+    "h": 15,
+    "sprite_x": 43,
+    "sprite_y": 99
+   }
+  },
+  "warnings": {
+   "username": {
+    "x": 48,
+    "y": 78
+   },
+   "password": {
+    "x": 48,
+    "y": 118
+   }
+  },
+  "checkbox_remember": {
+   "x": 47,
+   "y": 131,
+   "w": 9,
+   "h": 9
+  },
+  "link_forgot": {
+   "x": 138,
+   "y": 133,
+   "w": 38,
+   "h": 5
+  },
+  "general_message": {
+   "x": 38,
+   "y": 145,
+   "w": 148,
+   "align": "center"
+  },
+  "button_primary": {
+   "x": 48,
+   "y": 158,
+   "w": 128,
+   "h": 20,
+   "action": "login"
+  },
+  "button_secondary": {
+   "x": 62,
+   "y": 183,
+   "w": 100,
+   "h": 16,
+   "action": "signup"
+  },
+  "size": {
+   "w": 224,
+   "h": 223
+  },
+  "torch_frames": {
+   "count": 8,
+   "cols": 4,
+   "frame_w": 224,
+   "frame_h": 223,
+   "duration_ms": 90
+  }
+ },
+ "signup": {
+  "fields": {
+   "username": {
+    "x": 48,
+    "y": 61,
+    "w": 128,
+    "h": 15,
+    "sprite_x": 43,
+    "sprite_y": 59
+   },
+   "email": {
+    "x": 48,
+    "y": 101,
+    "w": 128,
+    "h": 15,
+    "sprite_x": 43,
+    "sprite_y": 99
+   },
+   "password": {
+    "x": 48,
+    "y": 141,
+    "w": 128,
+    "h": 15,
+    "sprite_x": 43,
+    "sprite_y": 139
+   },
+   "repeat": {
+    "x": 48,
+    "y": 181,
+    "w": 128,
+    "h": 15,
+    "sprite_x": 43,
+    "sprite_y": 179
+   }
+  },
+  "warnings": {
+   "username": {
+    "x": 48,
+    "y": 78
+   },
+   "email": {
+    "x": 48,
+    "y": 118
+   },
+   "password": {
+    "x": 48,
+    "y": 158
+   },
+   "repeat": {
+    "x": 48,
+    "y": 198
+   }
+  },
+  "general_message": {
+   "x": 38,
+   "y": 212,
+   "w": 148,
+   "align": "center"
+  },
+  "button_primary": {
+   "x": 48,
+   "y": 225,
+   "w": 128,
+   "h": 20,
+   "action": "signup"
+  },
+  "button_secondary": {
+   "x": 62,
+   "y": 250,
+   "w": 100,
+   "h": 16,
+   "action": "login"
+  },
+  "size": {
+   "w": 224,
+   "h": 290
+  },
+  "torch_frames": {
+   "count": 8,
+   "cols": 4,
+   "frame_w": 224,
+   "frame_h": 290,
+   "duration_ms": 90
+  }
+ },
+ "field_sprite": {
+  "w": 138,
+  "h": 19,
+  "field_offset": {
+   "x": 5,
+   "y": 2
+  },
+  "frames": {
+   "normal": 0,
+   "focus": 1,
+   "error": 2,
+   "shake": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ]
+  },
+  "shake_offsets_px": [
+   0,
+   -3,
+   3,
+   -2,
+   2,
+   -1,
+   1,
+   0
+  ],
+  "shake_frame_ms": 40
+ },
+ "checkbox_sprite": {
+  "w": 9,
+  "h": 9,
+  "frames": {
+   "off": 0,
+   "on": 1
+  }
+ },
+ "warnings": {
+  "sheet_cell": {
+   "w": 110,
+   "h": 10
+  },
+  "font": "Tiny5 8px",
+  "messages": [
+   {
+    "index": 0,
+    "key": "enter_name",
+    "text": "Enter a username",
+    "window": "login",
+    "red_fields": [
+     "username"
+    ],
+    "w": 70
+   },
+   {
+    "index": 1,
+    "key": "enter_password",
+    "text": "Enter a password",
+    "window": "login",
+    "red_fields": [
+     "password"
+    ],
+    "w": 70
+   },
+   {
+    "index": 2,
+    "key": "name_length",
+    "text": "Username: 3 to 30 characters",
+    "window": "signup",
+    "red_fields": [
+     "username"
+    ],
+    "w": 110
+   },
+   {
+    "index": 3,
+    "key": "check_email",
+    "text": "Enter a valid email",
+    "window": "signup",
+    "red_fields": [
+     "email"
+    ],
+    "w": 73
+   },
+   {
+    "index": 4,
+    "key": "password_length",
+    "text": "Password: 6 to 30 characters",
+    "window": "signup",
+    "red_fields": [
+     "password"
+    ],
+    "w": 110
+   },
+   {
+    "index": 5,
+    "key": "passwords_mismatch",
+    "text": "Passwords don't match",
+    "window": "signup",
+    "red_fields": [
+     "repeat"
+    ],
+    "w": 90
+   },
+   {
+    "index": 6,
+    "key": "wrong_credentials",
+    "text": "Wrong username or password",
+    "window": "login",
+    "red_fields": [
+     "username",
+     "password"
+    ],
+    "w": 110
+   },
+   {
+    "index": 7,
+    "key": "name_taken",
+    "text": "This username is taken",
+    "window": "signup",
+    "red_fields": [
+     "username"
+    ],
+    "w": 88
+   },
+   {
+    "index": 8,
+    "key": "email_taken",
+    "text": "This email is already in use",
+    "window": "signup",
+    "red_fields": [
+     "email"
+    ],
+    "w": 101
+   },
+   {
+    "index": 9,
+    "key": "too_many_attempts",
+    "text": "Too many attempts, please wait",
+    "window": "both",
+    "red_fields": [],
+    "w": 109
+   },
+   {
+    "index": 10,
+    "key": "no_connection",
+    "text": "Can't reach the server",
+    "window": "both",
+    "red_fields": [],
+    "w": 76
+   },
+   {
+    "index": 11,
+    "key": "server_error",
+    "text": "Server error, try again later",
+    "window": "both",
+    "red_fields": [],
+    "w": 95
+   }
+  ]
+ }
+}

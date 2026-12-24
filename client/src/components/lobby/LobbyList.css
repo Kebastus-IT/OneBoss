@@ -23,3 +23,57 @@
 .lobby-list__code {
   display: contents;
 }
+
+/* The cards are placed against the whole screen too: the list only holds them together */
+.lobby-list__rooms {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+/* Card frames: open, lit (pointed at, or its JOIN has the focus), full, in a fight */
+.room-card.kit-box {
+  pointer-events: auto;
+}
+
+.room-card--open:hover,
+.room-card--open:has(:focus-visible) {
+  --frame: 1;
+}
+
+.room-card--full {
+  --frame: 2;
+}
+
+.room-card--fighting {
+  --frame: 3;
+}
+
+/* Name, host and count, in the colours of the mockup: dimmer once the room cannot be joined */
+.room-card__name,
+.room-card__host {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.room-card__host {
+  color: #a29fae;
+}
+
+.room-card--full .room-card__name,
+.room-card--fighting .room-card__name {
+  color: #7c7a88;
+}
+
+.room-card--full .room-card__host,
+.room-card--fighting .room-card__host {
+  color: #6e6c7a;
+}
+
+.room-card--full .room-card__count,
+.room-card--fighting .room-card__count {
+  color: #77748a;
+}

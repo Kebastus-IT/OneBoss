@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { login } from '../api/auth.js'
 import DungeonField from '../components/auth/DungeonField.jsx'
 import DungeonPanel from '../components/auth/DungeonPanel.jsx'
@@ -18,6 +18,7 @@ function check(v) {
 }
 
 export default function LoginScreen() {
+  const { search } = useLocation()
   const scale = usePixelScale(getPanelScale)
   const [remember, setRemember] = useState(true)
   const form = useAuthForm({
@@ -74,7 +75,8 @@ export default function LoginScreen() {
           <button type="submit" className="dungeon__button" style={at(LOGIN.submit)} disabled={form.pending}>
             <span className="visually-hidden">Log in</span>
           </button>
-          <Link to="/signup" className="dungeon__button" style={at(LOGIN.other)}>
+          {/* ?next= goes along: after signing up, the player still ends up where they were headed */}
+          <Link to={{ pathname: '/signup', search }} className="dungeon__button" style={at(LOGIN.other)}>
             <span className="visually-hidden">Sign up</span>
           </Link>
 

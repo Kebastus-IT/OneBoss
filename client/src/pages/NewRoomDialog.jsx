@@ -1,19 +1,24 @@
-import { useLocation, useNavigate } from 'react-router'
+import { useRef } from 'react'
+import { useLocation, useNavigate, useOutletContext } from 'react-router'
 import NewRoomWindow from '../components/lobby/NewRoomWindow.jsx'
-import { stubPath } from '../utils/stubPath.js'
 
 /*
   The New Room window over the room list (/lobby/new, a child route of LobbyScreen.jsx).
-  CREATE leads to the stub for now: the server has no rooms yet.
-  CANCEL and Escape close the window and leave the list.
+  CREATE makes the room and opens it (createRoom from LobbyScreen); if that fails, the window
+  closes and the list says why. CANCEL and Escape close the window and leave the list.
 */
 export default function NewRoomDialog() {
   const navigate = useNavigate()
   const { state } = useLocation()
+  const { createRoom } = useOutletContext()
+  const pending = useRef(false)
 
-  function create({ name, maxPlayers, listed }) {
-    const shown = listed ? 'видна в списке' : 'только по ссылке'
-    navigate(stubPath(`Новая комната «${name}»: до ${maxPlayers} игроков, ${shown}`))
+  async function create(values) {
+    if (pending.current) return // a second click while the first is on its way
+    pending.current = true
+    const created = await createRoom(values)
+    pending.current = false
+    if (!created) close()
   }
 
   // Opened from the list: going back is the same as closing. Opened by its address: replace it,

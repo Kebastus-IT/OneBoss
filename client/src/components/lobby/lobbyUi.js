@@ -63,8 +63,29 @@ export const MESSAGE_TEXT = {
   msg_enter_room_code: 'Enter a room code',
   msg_cant_reach_server: "Can't reach the server",
   msg_server_error: 'Server error, try again later',
+  msg_room_not_found: 'Room not found',
+  msg_room_full: 'This room is full',
+  msg_room_in_fight: 'This room is in a fight',
+  msg_already_in_room: 'You are already in a room',
   nr_err_enter_room_name: 'Enter a room name',
 }
+
+// The message for a failed lobby request (api/lobbies.js): ApiError status and data.reason
+export function messageFor(err) {
+  if (err?.status === 0) return 'msg_cant_reach_server'
+  const reason = err?.data?.reason
+  if (reason === 'notFound') return 'msg_room_not_found'
+  if (reason === 'full') return 'msg_room_full'
+  if (reason === 'fighting') return 'msg_room_in_fight'
+  if (reason === 'elsewhere') return 'msg_already_in_room'
+  return 'msg_server_error'
+}
+
+// LOADING with 0 to 3 dots, frame after frame
+export const LOADING_FRAMES = ['msg_loading_0', 'msg_loading_1', 'msg_loading_2', 'msg_loading_3']
+
+// A hero in a card's slot. The server's names (archer, warrior, druid) and the artist's differ.
+export const HERO_SLOTS = { archer: 'slot_ranger', warrior: 'slot_knight', druid: 'slot_druid' }
 
 // Frames of each widget's strip, in the order LobbyKit.css counts them
 export const FIELD_FRAMES = ['field_normal', 'field_focus', 'field_error']
@@ -124,6 +145,19 @@ export const LIST = {
   pageDot: [358, 41],
   // Room cards go here: 3 × 2 of them, card_* 124 × 83 each, 131 apart across and 87 down
   rooms: [7, 51, 386, 170],
+  cards: [
+    [7, 51],
+    [138, 51],
+    [269, 51],
+    [7, 138],
+    [138, 138],
+    [269, 138],
+  ],
+  // Dots under the counter: only while they fit before the next-page button
+  maxDots: 3,
+  dotStep: 6,
+  // LOADING where the no-rooms title goes, centred
+  loading: [176, 133],
   // No rooms: the two lines in the middle of where the cards go
   empty: { title: ['msg_no_rooms_yet', 166, 128], hint: ['msg_create_or_join', 130, 137] },
   // A message: a banner under the code field and JOIN, centred on them (x 114 to 250).
@@ -136,6 +170,39 @@ export const LIST = {
   the icon, then the message, then as much room as on the left
 */
 export const BANNER = { height: 15, icon: [4, 3], text: [14, 4], right: 4 }
+
+// A button next to a banner (BACK TO MY ROOM): btn_grey as high as the banner, 2 pixels after it
+export const BANNER_BUTTON = { gap: 2, padding: 6, word: 4 }
+
+/*
+  A room card, from its corner. Positions measured on the artist's mockup of the list.
+  Text boxes are Tiny5 lines 9 high: capitals start 2 pixels below the top. Name and host
+  cut long text short with an ellipsis, so their boxes are one row higher: the shadow under
+  letters that go below the line would be cut off too.
+*/
+export const CARD = {
+  size: [124, 83],
+  gem: [109, 10],
+  name: [10, 9, 96, 10], // up to the gem
+  crown: [10, 21],
+  host: [20, 19, 94, 10],
+  separator: [9, 29, 106, 1],
+  slots: [
+    [10, 33],
+    [29, 33],
+    [48, 33],
+    [67, 33],
+  ],
+  count: [97, 36, 20, 9],
+  // JOIN, or FULL on the same button turned off
+  button: [10, 57, 104, 15],
+  buttonWord: [42, 4],
+  swords: [37, 60],
+  inFight: [51, 62],
+}
+
+// Card frames in the order LobbyList.css counts them
+export const CARD_FRAMES = ['card_open', 'card_hover', 'card_full', 'card_fight']
 
 /*
   The New Room window. Positions measured on oneboss_new_room_window.gif, the window as the

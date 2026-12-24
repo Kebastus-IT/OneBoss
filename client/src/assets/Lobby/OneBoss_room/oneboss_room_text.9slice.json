@@ -1,0 +1,510 @@
+{
+  "schemaVersion": 1,
+  "image": "oneboss_room_text.png",
+  "size": {
+    "w": 2530,
+    "h": 7
+  },
+  "sprites": [
+    {
+      "id": "msg_kick_confirm",
+      "kind": "icon",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 6
+      }
+    },
+    {
+      "id": "msg_link_copied",
+      "kind": "icon",
+      "rect": {
+        "x": 89,
+        "y": 0,
+        "w": 55,
+        "h": 6
+      }
+    },
+    {
+      "id": "msg_new_link",
+      "kind": "icon",
+      "rect": {
+        "x": 145,
+        "y": 0,
+        "w": 234,
+        "h": 7
+      }
+    },
+    {
+      "id": "msg_seats_too_few",
+      "kind": "icon",
+      "rect": {
+        "x": 380,
+        "y": 0,
+        "w": 127,
+        "h": 6
+      }
+    },
+    {
+      "id": "msg_you_were_kicked",
+      "kind": "icon",
+      "rect": {
+        "x": 508,
+        "y": 0,
+        "w": 187,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_all_ready",
+      "kind": "icon",
+      "rect": {
+        "x": 696,
+        "y": 0,
+        "w": 93,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_archer",
+      "kind": "icon",
+      "rect": {
+        "x": 790,
+        "y": 0,
+        "w": 33,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_cancel",
+      "kind": "icon",
+      "rect": {
+        "x": 824,
+        "y": 0,
+        "w": 33,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_cancel_ready",
+      "kind": "icon",
+      "rect": {
+        "x": 858,
+        "y": 0,
+        "w": 67,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_choose_hero",
+      "kind": "icon",
+      "rect": {
+        "x": 926,
+        "y": 0,
+        "w": 89,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_closed",
+      "kind": "icon",
+      "rect": {
+        "x": 1016,
+        "y": 0,
+        "w": 32,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_copy",
+      "kind": "icon",
+      "rect": {
+        "x": 1049,
+        "y": 0,
+        "w": 23,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_d1",
+      "kind": "icon",
+      "rect": {
+        "x": 1073,
+        "y": 0,
+        "w": 3,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_d1_dim",
+      "kind": "icon",
+      "rect": {
+        "x": 1077,
+        "y": 0,
+        "w": 3,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_d1_sel",
+      "kind": "icon",
+      "rect": {
+        "x": 1081,
+        "y": 0,
+        "w": 3,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_d2",
+      "kind": "icon",
+      "rect": {
+        "x": 1085,
+        "y": 0,
+        "w": 4,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_d2_dim",
+      "kind": "icon",
+      "rect": {
+        "x": 1090,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_d2_sel",
+      "kind": "icon",
+      "rect": {
+        "x": 1095,
+        "y": 0,
+        "w": 4,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_d3",
+      "kind": "icon",
+      "rect": {
+        "x": 1100,
+        "y": 0,
+        "w": 4,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_d3_dim",
+      "kind": "icon",
+      "rect": {
+        "x": 1105,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_d3_sel",
+      "kind": "icon",
+      "rect": {
+        "x": 1110,
+        "y": 0,
+        "w": 4,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_d4",
+      "kind": "icon",
+      "rect": {
+        "x": 1115,
+        "y": 0,
+        "w": 4,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_d4_sel",
+      "kind": "icon",
+      "rect": {
+        "x": 1120,
+        "y": 0,
+        "w": 4,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_druid",
+      "kind": "icon",
+      "rect": {
+        "x": 1125,
+        "y": 0,
+        "w": 25,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_empty_seat",
+      "kind": "icon",
+      "rect": {
+        "x": 1151,
+        "y": 0,
+        "w": 54,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_host_starts",
+      "kind": "icon",
+      "rect": {
+        "x": 1206,
+        "y": 0,
+        "w": 128,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_hp",
+      "kind": "icon",
+      "rect": {
+        "x": 1335,
+        "y": 0,
+        "w": 10,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_kick",
+      "kind": "icon",
+      "rect": {
+        "x": 1346,
+        "y": 0,
+        "w": 19,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_leave",
+      "kind": "icon",
+      "rect": {
+        "x": 1366,
+        "y": 0,
+        "w": 26,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_link_only_hint",
+      "kind": "icon",
+      "rect": {
+        "x": 1393,
+        "y": 0,
+        "w": 114,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_new_link",
+      "kind": "icon",
+      "rect": {
+        "x": 1508,
+        "y": 0,
+        "w": 42,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_no_hero",
+      "kind": "icon",
+      "rect": {
+        "x": 1551,
+        "y": 0,
+        "w": 38,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_not_ready_badge",
+      "kind": "icon",
+      "rect": {
+        "x": 1590,
+        "y": 0,
+        "w": 50,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_party",
+      "kind": "icon",
+      "rect": {
+        "x": 1641,
+        "y": 0,
+        "w": 28,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_pick_first",
+      "kind": "icon",
+      "rect": {
+        "x": 1670,
+        "y": 0,
+        "w": 85,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_players",
+      "kind": "icon",
+      "rect": {
+        "x": 1756,
+        "y": 0,
+        "w": 39,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_ready_badge",
+      "kind": "icon",
+      "rect": {
+        "x": 1796,
+        "y": 0,
+        "w": 28,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_ready_btn",
+      "kind": "icon",
+      "rect": {
+        "x": 1825,
+        "y": 0,
+        "w": 28,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_ready_disabled",
+      "kind": "icon",
+      "rect": {
+        "x": 1854,
+        "y": 0,
+        "w": 28,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_room_name",
+      "kind": "icon",
+      "rect": {
+        "x": 1883,
+        "y": 0,
+        "w": 52,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_room_settings",
+      "kind": "icon",
+      "rect": {
+        "x": 1936,
+        "y": 0,
+        "w": 70,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_save",
+      "kind": "icon",
+      "rect": {
+        "x": 2007,
+        "y": 0,
+        "w": 22,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_settings",
+      "kind": "icon",
+      "rect": {
+        "x": 2030,
+        "y": 0,
+        "w": 41,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_show_in_list",
+      "kind": "icon",
+      "rect": {
+        "x": 2072,
+        "y": 0,
+        "w": 89,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_speed",
+      "kind": "icon",
+      "rect": {
+        "x": 2162,
+        "y": 0,
+        "w": 26,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_start_fight",
+      "kind": "icon",
+      "rect": {
+        "x": 2189,
+        "y": 0,
+        "w": 55,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_start_fight_disabled",
+      "kind": "icon",
+      "rect": {
+        "x": 2245,
+        "y": 0,
+        "w": 55,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_waiting",
+      "kind": "icon",
+      "rect": {
+        "x": 2301,
+        "y": 0,
+        "w": 172,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_warrior",
+      "kind": "icon",
+      "rect": {
+        "x": 2474,
+        "y": 0,
+        "w": 38,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_you",
+      "kind": "icon",
+      "rect": {
+        "x": 2513,
+        "y": 0,
+        "w": 17,
+        "h": 6
+      }
+    }
+  ]
+}

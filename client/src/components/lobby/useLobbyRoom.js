@@ -22,18 +22,23 @@ const GIVE_UP_MS = 30_000
             with status 'waiting' | 'fighting'
   - me:     the player's id; elsewhere: the lobby they are in instead (with 'notMember')
   - send(type, payload), leave()
-  onStart({ name, heroes }) runs when the host starts the fight.
+  - reconnect(): tries again after 'lost', or takes the room back from another tab ('replaced')
+  handlers, all optional:
+  - start({ name, heroes }):  the host started the fight
+  - settings({ ok, reason }): the server's answer to the host's 'settings'
 */
-export function useLobbyRoom(lobbyId, onStart) {
+export function useLobbyRoom(lobbyId, handlers = {}) {
   const [status, setStatus] = useState('connecting')
   const [lobby, setLobby] = useState(null)
   const [me, setMe] = useState(null)
   const [elsewhere, setElsewhere] = useState(null)
+  // A new attempt connects again from the start
+  const [attempt, setAttempt] = useState(0)
   const roomRef = useRef(null)
-  const onStartRef = useRef(onStart)
+  const handlersRef = useRef(handlers)
 
   useEffect(() => {
-    onStartRef.current = onStart
+    handlersRef.current = handlers
   })
 
   useEffect(() => {
@@ -77,7 +82,8 @@ export function useLobbyRoom(lobbyId, onStart) {
       setMe(pass.userId)
       setStatus('live')
       room.onMessage('state', setLobby)
-      room.onMessage('start', (start) => onStartRef.current?.(start))
+      room.onMessage('start', (start) => handlersRef.current.start?.(start))
+      room.onMessage('settings', (answer) => handlersRef.current.settings?.(answer))
       room.onLeave((code) => {
         roomRef.current = null
         if (cancelled) return
@@ -106,11 +112,15 @@ export function useLobbyRoom(lobbyId, onStart) {
       roomRef.current?.leave(false)
       roomRef.current = null
     }
-  }, [lobbyId])
+  }, [lobbyId, attempt])
 
   const send = useCallback((type, payload) => roomRef.current?.send(type, payload), [])
   // Out of the lobby for good
   const leave = useCallback(() => roomRef.current?.leave(true), [])
+  const reconnect = useCallback(() => {
+    setStatus('connecting')
+    setAttempt((n) => n + 1)
+  }, [])
 
-  return { status, lobby, me, elsewhere, send, leave }
+  return { status, lobby, me, elsewhere, send, leave, reconnect }
 }

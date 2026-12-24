@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { createLobby, joinLobby, listLobbies, myLobby } from '../controllers/lobbyController.js';
 import auth from '../middleware/auth.js';
 import validate from '../middleware/validation.js';
-import { normalizeCode } from '../models/Lobby.js';
+import { normalizeCode, settingsSchema } from '../models/Lobby.js';
 
 const router = express.Router();
 
@@ -18,12 +18,6 @@ const joinLimiter = rateLimit({
     message: { error: 'Too many requests, please try again later' },
 });
 
-// The same rules as the New Room window
-const createSchema = z.object({
-    name: z.string().trim().min(1).max(30),
-    maxPlayers: z.number().int().min(1).max(4),
-    listed: z.boolean(),
-});
 
 const joinSchema = z.union([
     // "#k7q m2x" is read as K7QM2X; a code of the wrong shape is simply not found
@@ -32,7 +26,7 @@ const joinSchema = z.union([
 ]);
 
 router.get('/', listLobbies);
-router.post('/', validate(createSchema), createLobby);
+router.post('/', validate(settingsSchema), createLobby);
 router.post('/join', joinLimiter, validate(joinSchema), joinLobby);
 router.get('/mine', myLobby);
 

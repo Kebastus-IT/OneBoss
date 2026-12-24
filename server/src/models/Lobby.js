@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import mongoose from 'mongoose';
+import { z } from 'zod';
 
 const { ObjectId } = mongoose.Schema.Types;
 
@@ -42,6 +43,13 @@ LobbySchema.index(
 );
 // The room list: listed lobbies, newest first
 LobbySchema.index({ listed: 1, createdAt: -1 });
+
+// What the host chooses, in the New Room window or later in the room's settings
+export const settingsSchema = z.object({
+    name: z.string().trim().min(1).max(30),
+    maxPlayers: z.number().int().min(1).max(4),
+    listed: z.boolean(),
+});
 
 // Letters and digits that cannot be taken for one another: no 0/O, no 1/I/L
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';

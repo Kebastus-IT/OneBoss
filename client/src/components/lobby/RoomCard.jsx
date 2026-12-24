@@ -1,6 +1,6 @@
 import { at } from '../auth/panels.js'
 import KitSprite from './KitSprite.jsx'
-import { BUTTON_FRAMES, CARD, CARD_FRAMES, HERO_SLOTS, LIST_KIT, LIST_TEXT, stripStyle } from './lobbyUi.js'
+import { BUTTON_FRAMES, CARD, CARD_FRAMES, HERO_SLOTS, LIST_KIT, LIST_TEXT, ROOM_KIT, stripStyle } from './lobbyUi.js'
 
 // The gem in the corner and the frame, by the room's state
 const GEMS = { open: 'gem_open', full: 'gem_full', fighting: 'gem_fight' }
@@ -12,9 +12,9 @@ const HERO_NAMES = { archer: 'archer', warrior: 'warrior', druid: 'druid' }
   for now: there is no sprite for "taken, no hero yet".
 */
 function slotOf(room, i) {
-  if (i >= room.maxPlayers) return 'slot_closed'
-  if (i < room.heroes.length) return HERO_SLOTS[room.heroes[i]] ?? 'slot_empty'
-  return 'slot_empty'
+  if (i >= room.maxPlayers) return [LIST_KIT, 'slot_closed']
+  const hero = i < room.heroes.length && HERO_SLOTS[room.heroes[i]]
+  return hero ? [ROOM_KIT, hero] : [LIST_KIT, 'slot_empty']
 }
 
 /*
@@ -43,9 +43,10 @@ export default function RoomCard({ kit, room, at: [x, y], onJoin }) {
       </p>
       <span className="kit-box" style={stripStyle(kit, ['card_separator'], CARD.separator, LIST_KIT.sprites)} />
 
-      {CARD.slots.map((slot, i) => (
-        <KitSprite key={i} sheet={LIST_KIT} id={slotOf(room, i)} at={slot} />
-      ))}
+      {CARD.slots.map((slot, i) => {
+        const [sheet, id] = slotOf(room, i)
+        return <KitSprite key={i} sheet={sheet} id={id} at={slot} />
+      })}
       <p className="kit-text room-card__count" style={at(CARD.count)}>
         <span aria-hidden="true">
           {players}/{maxPlayers}

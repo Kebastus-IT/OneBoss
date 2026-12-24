@@ -6,8 +6,11 @@
   (as field_sheet.png does on the login window), with no JavaScript per state.
 */
 
+// A sprite without insets (an icon, the kick button) is drawn as it is
+const NO_INSETS = { left: 0, top: 0, right: 0, bottom: 0 }
+
 // Draws a sprite { rect, insets } stretched to width × height at (x, y)
-export function drawNineSlice(ctx, image, { rect: r, insets: i }, x, y, width, height) {
+export function drawNineSlice(ctx, image, { rect: r, insets: i = NO_INSETS }, x, y, width, height) {
   const sx = [r.x, r.x + i.left, r.x + r.w - i.right, r.x + r.w]
   const sy = [r.y, r.y + i.top, r.y + r.h - i.bottom, r.y + r.h]
   const dx = [x, x + i.left, x + width - i.right, x + width]

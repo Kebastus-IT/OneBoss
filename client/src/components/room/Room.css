@@ -1,0 +1,135 @@
+/* The room screen (RoomView.jsx and its parts), on top of LobbyKit.css and LobbyList.css */
+
+/* Colours of the room's words: labels, dim text (as txt_waiting), capitals like the sprites */
+.room-muted {
+  color: #a29fae;
+}
+
+.room-dim {
+  color: #77748a;
+  text-shadow: none;
+}
+
+.room-caps {
+  text-transform: uppercase;
+}
+
+.room__name,
+.room-row__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.room__code {
+  letter-spacing: 0;
+  user-select: text;
+}
+
+/* Rows and hero cards are placed against the whole scene: lists and groups only hold them */
+.room__rows {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+.room-row.kit-box {
+  pointer-events: auto;
+}
+
+/* A player who dropped out: their place is kept, their portrait fades */
+.room-row.is-away .room-row__portrait {
+  opacity: 0.45;
+}
+
+/* Text on a button that has no picture of its word: centred in the button */
+.room-button-text {
+  text-align: center;
+}
+
+/* KICK: a small square button with an X, lit when pointed at */
+.room-kick.kit-box {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  cursor: pointer;
+}
+
+.room-kick.kit-box:hover,
+.room-kick.kit-box:focus-visible {
+  --frame: 1;
+}
+
+.room-kick:focus-visible,
+.room-hero:focus-visible {
+  outline: var(--px1) solid var(--focus);
+  outline-offset: calc(var(--px1) * -1);
+}
+
+/* Hero cards: radio buttons. The one picked has a gold frame; once Ready the others fade. */
+.room-heroes {
+  display: contents;
+}
+
+.room-hero.kit-box {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  cursor: pointer;
+}
+
+.room-hero.is-picked {
+  --frame: 1;
+}
+
+.room-hero:not([aria-disabled]):hover {
+  filter: brightness(1.15);
+}
+
+.room-hero[aria-disabled] {
+  cursor: default;
+}
+
+.room-hero.is-faded {
+  opacity: 0.45;
+}
+
+/* The seats that would be fewer than the players are off */
+.kit-choice:has(:disabled) {
+  --state: 3;
+
+  cursor: default;
+}
+
+.room-status__text {
+  text-align: center;
+}
+
+/* Room settings, and RECONNECTING over a frozen room: the scene dimmed behind */
+.room-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  background: rgb(12 9 18 / 0.75);
+}
+
+.room-dialog--clear {
+  background: rgb(12 9 18 / 0.45);
+}
+
+.room-dialog__scene {
+  --px1: calc(var(--s) * 1px);
+  --focus: #ffc83d;
+
+  position: relative;
+}
+
+.room-dialog__form {
+  display: contents;
+}

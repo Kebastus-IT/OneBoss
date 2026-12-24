@@ -14,6 +14,10 @@ import messagesSheet from '../../assets/Lobby/OneBoss_lobby_list/oneboss_lobby_m
 import messagesSpec from '../../assets/Lobby/OneBoss_lobby_list/oneboss_lobby_messages.9slice.json'
 import statesSheet from '../../assets/Lobby/OneBoss_lobby_list/oneboss_lobby_states.png'
 import statesSpec from '../../assets/Lobby/OneBoss_lobby_list/oneboss_lobby_states.9slice.json'
+import roomKitSheet from '../../assets/Lobby/OneBoss_room/oneboss_room_kit.png'
+import roomKitSpec from '../../assets/Lobby/OneBoss_room/oneboss_room_kit.9slice.json'
+import roomTextSheet from '../../assets/Lobby/OneBoss_room/oneboss_room_text.png'
+import roomTextSpec from '../../assets/Lobby/OneBoss_room/oneboss_room_text.9slice.json'
 import { at } from '../auth/panels.js'
 import { nineSliceStrip } from '../../lib/nineSlice.js'
 import { fitPixelScale } from '../../lib/sprite.js'
@@ -58,6 +62,16 @@ export const LIST_TEXT = sheetFrom(listTextSheet, listTextSpec)
 export const MESSAGES = sheetFrom(messagesSheet, messagesSpec)
 export const STATES = sheetFrom(statesSheet, statesSpec)
 
+// Room screen (OneBoss_room): party rows, panels, hero portraits and slots, keys, pips;
+// its words and messages. The room list takes its hero slots from here too.
+export const ROOM_KIT = sheetFrom(roomKitSheet, roomKitSpec)
+export const ROOM_TEXT = sheetFrom(roomTextSheet, roomTextSpec)
+
+// The sheet a message picture is on: messages of the list, or of the room
+export function messageSheet(id) {
+  return MESSAGES.sprites[id] ? MESSAGES : ROOM_TEXT
+}
+
 // What screen readers say for each message picture
 export const MESSAGE_TEXT = {
   msg_enter_room_code: 'Enter a room code',
@@ -68,6 +82,11 @@ export const MESSAGE_TEXT = {
   msg_room_in_fight: 'This room is in a fight',
   msg_already_in_room: 'You are already in a room',
   nr_err_enter_room_name: 'Enter a room name',
+  msg_you_were_kicked: 'The host removed you from the room',
+  msg_link_copied: 'Link copied',
+  msg_new_link: 'New link ready, the old one no longer works',
+  msg_seats_too_few: 'More players than seats',
+  msg_kick_confirm: 'Kick this player?',
 }
 
 // The message for a failed lobby request (api/lobbies.js): ApiError status and data.reason
@@ -84,8 +103,8 @@ export function messageFor(err) {
 // LOADING with 0 to 3 dots, frame after frame
 export const LOADING_FRAMES = ['msg_loading_0', 'msg_loading_1', 'msg_loading_2', 'msg_loading_3']
 
-// A hero in a card's slot. The server's names (archer, warrior, druid) and the artist's differ.
-export const HERO_SLOTS = { archer: 'slot_ranger', warrior: 'slot_knight', druid: 'slot_druid' }
+// A hero in a card's slot (16 × 16, from ROOM_KIT: the heroes as the room shows them)
+export const HERO_SLOTS = { archer: 'slot_archer', warrior: 'slot_warrior', druid: 'slot_druid' }
 
 // Frames of each widget's strip, in the order LobbyKit.css counts them
 export const FIELD_FRAMES = ['field_normal', 'field_focus', 'field_error']
@@ -173,6 +192,12 @@ export const BANNER = { height: 15, icon: [4, 3], text: [14, 4], right: 4 }
 
 // A button next to a banner (BACK TO MY ROOM): btn_grey as high as the banner, 2 pixels after it
 export const BANNER_BUTTON = { gap: 2, padding: 6, word: 4 }
+
+// Banner frames and icons: red for errors, grey for news (LINK COPIED and the like)
+export const BANNER_KINDS = {
+  error: { frame: 'banner_error', icon: 'icon_warn' },
+  info: { frame: 'banner_info', icon: 'icon_info' },
+}
 
 /*
   A room card, from its corner. Positions measured on the artist's mockup of the list.

@@ -1,5 +1,5 @@
 import { CloseCode, Room } from '@colyseus/core';
-import Lobby from '../../models/Lobby.js';
+import Lobby, { settingsSchema } from '../../models/Lobby.js';
 import { readTicket } from '../roomTicket.js';
 
 export const HEROES = ['archer', 'warrior', 'druid'];
@@ -30,7 +30,11 @@ export const REPLACED = 4902; // the same player connected again, from another t
     'invite'            (host only) a new room code, the old code and link stop working
     'start'             (host only) when everyone is online, with a hero, and Ready
     'finish'            (host only) ends the fight: a stand-in until the arena does it
-  The room answers 'start' with a 'start' message to everyone: { name, heroes }.
+    'settings' { name, maxPlayers, listed }   (host only) as in the New Room window;
+               not fewer seats than players
+  The room answers 'start' with a 'start' message to everyone: { name, heroes },
+  and 'settings' with a 'settings' message to the host: { ok: true } or
+  { ok: false, reason: 'invalid' | 'seats' }.
 */
 export class LobbyRoom extends Room {
     // The lobby's own limit (1-4) is kept by MongoDB. Spare seats let a reloaded tab in
@@ -81,6 +85,20 @@ export class LobbyRoom extends Room {
             for (const member of this.members.values()) member.ready = false;
             await this.sync();
             this.broadcast('start', { name: this.lobby.name, heroes });
+        });
+        this.onMessage('settings', async (client, wanted) => {
+            if (!this.isHost(client)) return;
+            const parsed = settingsSchema.safeParse(wanted);
+            if (!parsed.success) return client.send('settings', { ok: false, reason: 'invalid' });
+            const { name, maxPlayers, listed } = parsed.data;
+            // In one step: someone may join while the host picks fewer seats
+            const { matchedCount } = await Lobby.updateOne(
+                { _id: this.roomId, $expr: { $lte: [{ $size: '$players' }, maxPlayers] } },
+                { name, maxPlayers, listed },
+            );
+            if (!matchedCount) return client.send('settings', { ok: false, reason: 'seats' });
+            await this.sync();
+            client.send('settings', { ok: true });
         });
         this.onMessage('finish', async (client) => {
             if (!this.isHost(client) || !this.fighting()) return;

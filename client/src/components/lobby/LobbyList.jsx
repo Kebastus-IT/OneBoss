@@ -1,11 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { at } from '../auth/panels.js'
 import { useImage } from '../../lib/sprite.js'
+import Banner from './Banner.jsx'
 import KitSprite from './KitSprite.jsx'
 import RoomCard from './RoomCard.jsx'
 import {
-  BANNER,
-  BANNER_BUTTON,
   BUTTON_FRAMES,
   CODE_FIELD_FRAMES,
   CREATE_FRAMES,
@@ -16,6 +15,8 @@ import {
   LOADING_FRAMES,
   MESSAGES,
   MESSAGE_TEXT,
+  ROOM_KIT,
+  ROOM_TEXT,
   STATES,
   stripStyle,
 } from './lobbyUi.js'
@@ -46,38 +47,6 @@ function ListButton({ kit, frames = BUTTON_FRAMES, spec, label, buttonRef, disab
   )
 }
 
-/*
-  A message under the code field: an error banner with the warning icon and one message
-  (msg_* from MESSAGES). With onBack, BACK TO MY ROOM comes right after it.
-*/
-function Banner({ kit, states, message, onBack }) {
-  const textWidth = MESSAGES.sprites[message].rect.w
-  const width = BANNER.text[0] + textWidth + BANNER.right
-  const backWidth = MESSAGES.sprites.txt_back_to_my_room.rect.w + BANNER_BUTTON.padding * 2
-  const whole = onBack ? width + BANNER_BUTTON.gap + backWidth : width
-  const left = LIST.banner.centreX - Math.round(whole / 2)
-  const { y } = LIST.banner
-  return (
-    <>
-      <span className="kit-box" style={stripStyle(states, ['banner_error'], [left, y, width, BANNER.height], STATES.sprites)}>
-        <KitSprite sheet={STATES} id="icon_warn" at={BANNER.icon} />
-        <KitSprite sheet={MESSAGES} id={message} at={BANNER.text} />
-      </span>
-      {onBack && (
-        <button
-          type="button"
-          className="kit-button"
-          style={stripStyle(kit, BUTTON_FRAMES, [left + width + BANNER_BUTTON.gap, y, backWidth, BANNER.height], LIST_KIT.sprites)}
-          onClick={onBack}
-        >
-          <span className="visually-hidden">Back to my room</span>
-          <KitSprite sheet={MESSAGES} id="txt_back_to_my_room" at={[BANNER_BUTTON.padding, BANNER_BUTTON.word]} />
-        </button>
-      )}
-    </>
-  )
-}
-
 // LOADING with its dots coming one by one, where the cards go
 function Loading() {
   const [frame, setFrame] = useState(0)
@@ -92,7 +61,7 @@ function Loading() {
   The room list screen, 400 × 225 art pixels (sizes come from --s on a parent).
   - rooms:   the cards of this page (api/lobbies.js), null until the first answer
   - page, pages, loading (a request is on its way: refresh and the arrows are off)
-  - notice:  { message, field, lobbyId, key } or null: a banner (msg_* from MESSAGES).
+  - notice:  { message, kind, field, lobbyId, key } or null: a banner (msg_*, Banner.jsx).
              field 'code': the code field turns red too; lobbyId: BACK TO MY ROOM leads there.
              A new key shakes the field again.
   - onCreate(), onJoinCode(code), onJoinRoom(id), onBackToRoom(lobbyId), onRefresh(), onPage(n),
@@ -123,6 +92,9 @@ export default function LobbyList({
   // Only waited for, so nothing appears after the rest
   const words = useImage(LIST_TEXT.src)
   const messages = useImage(MESSAGES.src)
+  // Hero slots on the cards, and messages that come from the room (THE HOST REMOVED YOU...)
+  const roomKit = useImage(ROOM_KIT.src)
+  const roomText = useImage(ROOM_TEXT.src)
   const id = useId()
   const codeRef = useRef(null)
   const [code, setCode] = useState('')
@@ -130,7 +102,7 @@ export default function LobbyList({
   // Counts empty-code attempts: with notice.key, every new failure shakes the field again
   const [failures, setFailures] = useState(0)
 
-  if (!kit || !background || !states || !words || !messages) return null
+  if (!kit || !background || !states || !words || !messages || !roomKit || !roomText) return null
 
   function join(e) {
     e.preventDefault()
@@ -239,7 +211,13 @@ export default function LobbyList({
           kit={kit}
           states={states}
           message={message}
-          onBack={!codeMissing && notice?.lobbyId ? () => onBackToRoom(notice.lobbyId) : undefined}
+          kind={codeMissing ? 'error' : (notice?.kind ?? 'error')}
+          centre={[L.banner.centreX, L.banner.y]}
+          action={
+            !codeMissing && notice?.lobbyId
+              ? { label: 'Back to my room', sheet: MESSAGES, word: 'txt_back_to_my_room', onClick: () => onBackToRoom(notice.lobbyId) }
+              : undefined
+          }
         />
       )}
       {/* The banner is a picture: this is what screen readers hear */}

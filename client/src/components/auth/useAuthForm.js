@@ -2,9 +2,8 @@ import { useId, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { ApiError } from '../../api/auth.js'
 
-// Where players go once they are signed in: the New Room window until the room list exists.
-// Creating a room leads to the stub for now (pages/NewRoomScreen.jsx).
-const AFTER_AUTH = '/lobby/new'
+// Where players go once they are signed in: the room list (pages/LobbyScreen.jsx)
+const AFTER_AUTH = '/lobby'
 
 /*
   What is wrong right now. Warning names are the keys in layout.json (warnings.messages):

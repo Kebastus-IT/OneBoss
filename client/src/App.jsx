@@ -2,7 +2,8 @@ import { Route, Routes } from 'react-router'
 import TestPlayButton from './components/TestPlayButton.jsx'
 import EntryScreens from './pages/EntryScreens.jsx'
 import GameScreen from './pages/GameScreen.jsx'
-import NewRoomScreen from './pages/NewRoomScreen.jsx'
+import LobbyScreen from './pages/LobbyScreen.jsx'
+import NewRoomDialog from './pages/NewRoomDialog.jsx'
 import StubPage from './pages/StubPage.jsx'
 
 export default function App() {
@@ -16,7 +17,10 @@ export default function App() {
           <Route path="login" />
           <Route path="signup" />
         </Route>
-        <Route path="/lobby/new" element={<NewRoomScreen />} />
+        {/* The room list; /lobby/new opens the New Room window over it */}
+        <Route path="/lobby" element={<LobbyScreen />}>
+          <Route path="new" element={<NewRoomDialog />} />
+        </Route>
         <Route path="/play" element={<GameScreen />} />
         <Route path="/stub" element={<StubPage />} />
         {/* Any address that has no screen yet also lands on the stub */}

@@ -1,11 +1,19 @@
+/* Tiny5, the pixel font of the lobby sprites (SIL Open Font License, see OFL.txt next to it) */
+@font-face {
+  font-family: 'Tiny5';
+  src: url('../../assets/Fonts/Tiny5/Tiny5-Regular.ttf') format('truetype');
+  font-display: block;
+}
+
 /*
-  Widgets of the lobby windows (NewRoomWindow.jsx), on top of DungeonPanel.css.
-  Each field or button shows one frame of its strip: the kit sprites stretched to its size,
-  side by side (lib/nineSlice.js). --frame picks the frame; --w, --h and --frames come from the code.
+  Widgets of the lobby (NewRoomWindow.jsx, LobbyList.jsx), on top of DungeonPanel.css.
+  Each field, button or box shows one frame of its strip: the kit sprites stretched to its size,
+  side by side (kitStrip in lobbyUi.js). --frame picks the frame; --w, --h and --frames come from the code.
 */
 
 .kit-field,
-.kit-button {
+.kit-button,
+.kit-box {
   --frame: 0;
 
   position: absolute;
@@ -34,6 +42,7 @@
   margin: 0;
   padding: 0;
   border: 0;
+  background-color: transparent; /* not the browser's grey: it would show through corners and shadows */
   font: inherit;
   color: inherit;
   cursor: pointer;
@@ -77,6 +86,26 @@
 
 .kit-choice {
   pointer-events: auto;
+}
+
+/*
+  Text in Tiny5 at 8 art pixels, as on the artist's mockup: light, with a dark pixel under it.
+  One font pixel is one art pixel. The line is 9 high, the font's own height (7 up, 2 down):
+  so capitals start 2 pixels below the top of the box, on a whole pixel.
+*/
+.kit-text,
+.dungeon__input.kit-input {
+  font: 400 calc(var(--s) * 8px) / calc(var(--s) * 9px) 'Tiny5', monospace;
+  color: #e0dce8;
+  text-shadow: 0 calc(var(--s) * 1px) 0 #101014;
+  -webkit-font-smoothing: none;
+}
+
+.kit-text {
+  position: absolute;
+  margin: 0;
+  white-space: pre;
+  pointer-events: none;
 }
 
 /* A word from oneboss_text_sprites.png */

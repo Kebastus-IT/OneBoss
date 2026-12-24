@@ -1,36 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import DungeonPanel from '../auth/DungeonPanel.jsx'
 import { at, sprite } from '../auth/panels.js'
-import { nineSliceStrip } from '../../lib/nineSlice.js'
 import { useImage, usePixelScale } from '../../lib/sprite.js'
-import { KIT, NEW_ROOM, TEXT, WINDOW, getNewRoomScale } from './lobbyUi.js'
-import './NewRoomWindow.css'
+import KitSprite from './KitSprite.jsx'
+import { BUTTON_FRAMES, FIELD_FRAMES, KIT, MESSAGES, NEW_ROOM, TEXT, WINDOW, getLobbyScale, stripStyle } from './lobbyUi.js'
+import './LobbyKit.css'
 
-// Frames of each widget's strip, in the order NewRoomWindow.css counts them
-const FIELD_FRAMES = ['field_normal', 'field_focus', 'field_error']
-const BUTTON_FRAMES = ['grey', 'red'].flatMap((tone) =>
-  ['normal', 'hover', 'pressed', 'disabled'].map((state) => `btn_${tone}:${state}`),
-)
 const PLAYER_COUNTS = [1, 2, 3, 4]
-
-// A word from oneboss_text_sprites.png with its top-left corner at (x, y)
-function Word({ id, at: [x, y] }) {
-  const r = TEXT.rects[id]
-  return (
-    <span className="kit-word" aria-hidden="true" style={{ ...at([x, y, r.w, r.h]), ...sprite(TEXT.src, TEXT.size, [r.x, r.y]) }} />
-  )
-}
-
-// Style for a widget drawn from kit sprites stretched to its box (lib/nineSlice.js)
-function stripStyle(kitImage, frames, [x, y, w, h]) {
-  return {
-    ...at([x, y, w, h]),
-    '--w': w,
-    '--h': h,
-    '--frames': frames.length,
-    backgroundImage: `url(${nineSliceStrip(kitImage, KIT.sprites, frames, w, h)})`,
-  }
-}
 
 /*
   The New Room window: name, how many players (1-4), whether others see it in the room list.
@@ -39,9 +15,11 @@ function stripStyle(kitImage, frames, [x, y, w, h]) {
   An empty name turns the field red and shakes it, like the login window does.
 */
 export default function NewRoomWindow({ onCreate, onCancel }) {
-  const scale = usePixelScale(getNewRoomScale)
+  const scale = usePixelScale(getLobbyScale)
   const kit = useImage(KIT.src)
-  const words = useImage(TEXT.src) // only waited for, so no word appears after the rest
+  // Only waited for, so no word appears after the rest
+  const words = useImage(TEXT.src)
+  const messages = useImage(MESSAGES.src)
   const id = useId()
   const nameRef = useRef(null)
   const [name, setName] = useState('')
@@ -50,7 +28,7 @@ export default function NewRoomWindow({ onCreate, onCancel }) {
   const [nameMissing, setNameMissing] = useState(false)
   // Counts failed attempts: every new one shakes the field again
   const [failures, setFailures] = useState(0)
-  const ready = Boolean(kit && words)
+  const ready = Boolean(kit && words && messages)
   const cancelRef = useRef(onCancel)
 
   useEffect(() => {
@@ -85,7 +63,7 @@ export default function NewRoomWindow({ onCreate, onCancel }) {
     onCreate({ name: trimmed, maxPlayers, listed })
   }
 
-  // Switching between two copies of the same animation restarts it (NewRoomWindow.css)
+  // Switching between two copies of the same animation restarts it (LobbyKit.css)
   const shake = nameMissing ? (failures % 2 ? 'a' : 'b') : undefined
   const tick = KIT.sprites[listed ? 'checkbox_on' : 'checkbox_off'].rect
   const layout = NEW_ROOM
@@ -93,9 +71,14 @@ export default function NewRoomWindow({ onCreate, onCancel }) {
   return (
     <DungeonPanel sheet={WINDOW} scale={scale}>
       <form className="dungeon__form" noValidate onSubmit={submit}>
-        {Object.entries(layout.words).map(([word, place]) => (
-          <Word key={word} id={word} at={place} />
-        ))}
+        {Object.entries(layout.words).map(([word, place]) =>
+          // An empty name: ENTER A ROOM NAME in red where the ROOM NAME caption was
+          word === 'label_room_name' && nameMissing ? (
+            <KitSprite key="name-error" sheet={MESSAGES} id="nr_err_enter_room_name" at={layout.nameError} />
+          ) : (
+            <KitSprite key={word} id={word} at={place} />
+          ),
+        )}
 
         <span
           className={nameMissing ? 'kit-field is-error' : 'kit-field'}
@@ -104,7 +87,7 @@ export default function NewRoomWindow({ onCreate, onCancel }) {
         >
           <input
             ref={nameRef}
-            className="dungeon__input"
+            className="dungeon__input kit-input"
             style={at(layout.nameInput)}
             name="name"
             value={name}
@@ -134,7 +117,7 @@ export default function NewRoomWindow({ onCreate, onCancel }) {
                 onChange={() => setMaxPlayers(count)}
               />
               <span className="visually-hidden">{count}</span>
-              <Word id={`digit_${count}`} at={layout.digit} />
+              <KitSprite id={`digit_${count}`} at={layout.digit} />
             </label>
           ))}
         </fieldset>
@@ -156,14 +139,14 @@ export default function NewRoomWindow({ onCreate, onCancel }) {
 
         <button type="submit" className="kit-button kit-button--red" style={stripStyle(kit, BUTTON_FRAMES, layout.create)}>
           <span className="visually-hidden">Create</span>
-          <Word id="btn_text_create" at={layout.createWord} />
+          <KitSprite id="btn_text_create" at={layout.createWord} />
         </button>
         <button type="button" className="kit-button" style={stripStyle(kit, BUTTON_FRAMES, layout.cancel)} onClick={onCancel}>
           <span className="visually-hidden">Cancel</span>
-          <Word id="btn_text_cancel" at={layout.cancelWord} />
+          <KitSprite id="btn_text_cancel" at={layout.cancelWord} />
         </button>
 
-        {/* No picture for this message yet: screen readers only */}
+        {/* The message above is a picture: this is what screen readers hear */}
         <p id={`${id}-name`} className="visually-hidden" role="alert">
           {nameMissing ? 'Enter a room name' : ''}
         </p>

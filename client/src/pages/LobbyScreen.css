@@ -1,0 +1,21 @@
+/* The room list screen (LobbyScreen.jsx) and the New Room window over it (NewRoomDialog.jsx) */
+.lobby {
+  background: var(--bg);
+}
+
+/* The 400 × 225 room list in the middle of the browser window */
+.lobby__page {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+}
+
+/* The New Room window: over everything, in the middle, the list dimmed behind it */
+.lobby__dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  background: rgb(12 9 18 / 0.75);
+}

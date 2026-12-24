@@ -1,0 +1,25 @@
+/* The room list screen (LobbyList.jsx), on top of LobbyKit.css. --s comes from LobbyScreen. */
+
+.lobby-list {
+  --px1: calc(var(--s) * 1px); /* one art pixel */
+  --text: #e0dce8;
+  --focus: #ffc83d;
+
+  position: relative;
+  flex: none;
+  overflow: hidden;
+}
+
+.lobby-list__bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  image-rendering: pixelated;
+}
+
+/* The form only groups the code field with JOIN; they are placed against the whole screen */
+.lobby-list__code {
+  display: contents;
+}

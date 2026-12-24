@@ -1,0 +1,129 @@
+/*
+  Lobby screens that have no sprites yet (RoomScreen, JoinScreen): plain panels in the style
+  of the stub page, so it is plain they are temporary.
+*/
+.temp {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px 64px;
+}
+
+.temp__panel {
+  width: min(100%, 560px);
+  padding: 24px 24px 28px;
+  background: var(--panel);
+  border: 3px solid var(--outline);
+  box-shadow:
+    0 0 0 3px #2c2438,
+    8px 8px 0 3px var(--outline);
+}
+
+.temp__tag {
+  display: inline-block;
+  margin: 0 0 14px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  background: var(--blood);
+  border: 2px solid var(--outline);
+}
+
+.temp__title {
+  margin: 0 0 4px;
+  font-size: clamp(22px, 5vw, 30px);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.temp__muted {
+  margin: 0 0 18px;
+  color: var(--steel);
+}
+
+.temp__section {
+  margin: 0 0 18px;
+}
+
+.temp__label {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--steel);
+}
+
+.temp__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.temp__input {
+  flex: 1 1 180px;
+  min-width: 0;
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--bg);
+  border: 2px solid var(--outline);
+}
+
+.temp__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 2px solid var(--outline);
+}
+
+.temp__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 0;
+  border-bottom: 2px solid var(--outline);
+}
+
+.temp__grow {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.temp__problem {
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  background: #3a1018;
+  border: 2px solid var(--blood);
+}
+
+/* Smaller buttons inside lists and rows */
+.temp .pixel-btn--small {
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.temp .pixel-btn[aria-pressed='true'] {
+  background: var(--blood);
+}
+
+.temp .pixel-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+  filter: none;
+}
+
+/* The room code, big enough to read out to a friend */
+.temp__code {
+  margin: 0;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}

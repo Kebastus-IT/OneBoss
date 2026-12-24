@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "image": "oneboss_lobby_states.png",
+  "size": {
+    "w": 84,
+    "h": 15
+  },
+  "sprites": [
+    {
+      "id": "banner_error",
+      "kind": "panel",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 15
+      },
+      "center": {
+        "x": 2,
+        "y": 2,
+        "w": 20,
+        "h": 10
+      },
+      "insets": {
+        "left": 2,
+        "top": 2,
+        "right": 2,
+        "bottom": 3
+      },
+      "centerMode": "stretch",
+      "godot": {
+        "regionRect": {
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 15
+        },
+        "textureMargins": {
+          "left": 2,
+          "top": 2,
+          "right": 2,
+          "bottom": 3
+        },
+        "axisStretchHorizontal": "stretch",
+        "axisStretchVertical": "stretch"
+      },
+      "unity": {
+        "spriteBorder": {
+          "x": 2,
+          "y": 3,
+          "z": 2,
+          "w": 2
+        },
+        "sliceType": "Sliced"
+      }
+    },
+    {
+      "id": "banner_info",
+      "kind": "panel",
+      "rect": {
+        "x": 25,
+        "y": 0,
+        "w": 24,
+        "h": 15
+      },
+      "center": {
+        "x": 27,
+        "y": 2,
+        "w": 20,
+        "h": 10
+      },
+      "insets": {
+        "left": 2,
+        "top": 2,
+        "right": 2,
+        "bottom": 3
+      },
+      "centerMode": "stretch",
+      "godot": {
+        "regionRect": {
+          "x": 25,
+          "y": 0,
+          "w": 24,
+          "h": 15
+        },
+        "textureMargins": {
+          "left": 2,
+          "top": 2,
+          "right": 2,
+          "bottom": 3
+        },
+        "axisStretchHorizontal": "stretch",
+        "axisStretchVertical": "stretch"
+      },
+      "unity": {
+        "spriteBorder": {
+          "x": 2,
+          "y": 3,
+          "z": 2,
+          "w": 2
+        },
+        "sliceType": "Sliced"
+      }
+    },
+    {
+      "id": "icon_info",
+      "kind": "icon",
+      "rect": {
+        "x": 50,
+        "y": 0,
+        "w": 7,
+        "h": 7
+      }
+    },
+    {
+      "id": "icon_next_off",
+      "kind": "icon",
+      "rect": {
+        "x": 58,
+        "y": 0,
+        "w": 4,
+        "h": 7
+      }
+    },
+    {
+      "id": "icon_prev_off",
+      "kind": "icon",
+      "rect": {
+        "x": 63,
+        "y": 0,
+        "w": 4,
+        "h": 7
+      }
+    },
+    {
+      "id": "icon_refresh_off",
+      "kind": "icon",
+      "rect": {
+        "x": 68,
+        "y": 0,
+        "w": 8,
+        "h": 8
+      }
+    },
+    {
+      "id": "icon_warn",
+      "kind": "icon",
+      "rect": {
+        "x": 77,
+        "y": 0,
+        "w": 7,
+        "h": 7
+      }
+    }
+  ]
+}

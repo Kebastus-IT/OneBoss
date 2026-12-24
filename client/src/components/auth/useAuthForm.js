@@ -1,10 +1,16 @@
 import { useId, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { ApiError } from '../../api/auth.js'
-import { stubPath } from '../../utils/stubPath.js'
 
-// Where players go once they are signed in. Swap for the lobby when it exists.
-const AFTER_AUTH = stubPath('Лобби (после входа)')
+// Where players go once they are signed in: the room list
+const AFTER_AUTH = '/lobby'
+
+// ?next=/join/K7QM2X: a page that sent the player here to sign in first (an invite link).
+// Only a path on this site: never another address.
+function nextPage(params) {
+  const next = params.get('next')
+  return next && /^\/(?![/\\])/.test(next) ? next : AFTER_AUTH
+}
 
 /*
   What is wrong right now. Warning names are the keys in layout.json (warnings.messages):
@@ -49,6 +55,7 @@ function explain(err, hints) {
 */
 export function useAuthForm({ initial, check, hints = {}, send }) {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
   const id = useId()
   const [values, setValues] = useState(initial)
   const [problem, setProblem] = useState(NONE)
@@ -77,7 +84,7 @@ export function useAuthForm({ initial, check, hints = {}, send }) {
     setProblem(NONE)
     try {
       await send(values)
-      navigate(AFTER_AUTH)
+      navigate(nextPage(params))
     } catch (err) {
       setPending(false)
       fail(explain(err, hints), formElement)

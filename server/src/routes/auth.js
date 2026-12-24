@@ -1,5 +1,5 @@
 import express from 'express';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { register, login, checkUser, logout } from '../controllers/authController.js';
 import auth from '../middleware/auth.js';

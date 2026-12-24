@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { register } from '../api/auth.js'
 import DungeonField from '../components/auth/DungeonField.jsx'
 import DungeonPanel from '../components/auth/DungeonPanel.jsx'
@@ -29,6 +29,7 @@ function check(v) {
 }
 
 export default function SignupScreen() {
+  const { search } = useLocation()
   const scale = usePixelScale(getPanelScale)
   const form = useAuthForm({
     initial: { username: '', email: '', password: '', repeat: '' },
@@ -84,7 +85,7 @@ export default function SignupScreen() {
           <button type="submit" className="dungeon__button" style={at(SIGNUP.submit)} disabled={form.pending}>
             <span className="visually-hidden">Sign up</span>
           </button>
-          <Link to="/login" className="dungeon__button" style={at(SIGNUP.other)}>
+          <Link to={{ pathname: '/login', search }} className="dungeon__button" style={at(SIGNUP.other)}>
             <span className="visually-hidden">Already have an account? Log in</span>
           </Link>
 

@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "image": "oneboss_lobby_text.png",
+  "size": {
+    "w": 283,
+    "h": 6
+  },
+  "sprites": [
+    {
+      "id": "txt_create_room",
+      "kind": "icon",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 60,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_full",
+      "kind": "icon",
+      "rect": {
+        "x": 61,
+        "y": 0,
+        "w": 19,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_in_fight",
+      "kind": "icon",
+      "rect": {
+        "x": 81,
+        "y": 0,
+        "w": 37,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_join_grey",
+      "kind": "icon",
+      "rect": {
+        "x": 119,
+        "y": 0,
+        "w": 20,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_join_red",
+      "kind": "icon",
+      "rect": {
+        "x": 140,
+        "y": 0,
+        "w": 20,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_logout",
+      "kind": "icon",
+      "rect": {
+        "x": 161,
+        "y": 0,
+        "w": 36,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_profile",
+      "kind": "icon",
+      "rect": {
+        "x": 198,
+        "y": 0,
+        "w": 34,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_room_code_ph",
+      "kind": "icon",
+      "rect": {
+        "x": 233,
+        "y": 0,
+        "w": 50,
+        "h": 5
+      }
+    }
+  ]
+}

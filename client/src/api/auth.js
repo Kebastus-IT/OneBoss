@@ -33,3 +33,8 @@ export function login({ username, password, remember }) {
 export function register({ username, email, password }) {
   return post('register', { username, email, password })
 }
+
+// Drops the login cookie
+export function logout() {
+  return post('logout', {})
+}

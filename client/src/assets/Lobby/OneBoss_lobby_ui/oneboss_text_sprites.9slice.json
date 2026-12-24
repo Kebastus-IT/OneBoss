@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "image": "oneboss_text_sprites.png",
+  "size": {
+    "w": 551,
+    "h": 15
+  },
+  "sprites": [
+    {
+      "id": "btn_text_cancel",
+      "kind": "icon",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 6
+      }
+    },
+    {
+      "id": "btn_text_create",
+      "kind": "icon",
+      "rect": {
+        "x": 41,
+        "y": 0,
+        "w": 66,
+        "h": 11
+      }
+    },
+    {
+      "id": "digit_1",
+      "kind": "icon",
+      "rect": {
+        "x": 108,
+        "y": 0,
+        "w": 5,
+        "h": 8
+      }
+    },
+    {
+      "id": "digit_2",
+      "kind": "icon",
+      "rect": {
+        "x": 114,
+        "y": 0,
+        "w": 6,
+        "h": 8
+      }
+    },
+    {
+      "id": "digit_3",
+      "kind": "icon",
+      "rect": {
+        "x": 121,
+        "y": 0,
+        "w": 6,
+        "h": 8
+      }
+    },
+    {
+      "id": "digit_4",
+      "kind": "icon",
+      "rect": {
+        "x": 128,
+        "y": 0,
+        "w": 6,
+        "h": 8
+      }
+    },
+    {
+      "id": "hint_join_by_link",
+      "kind": "icon",
+      "rect": {
+        "x": 135,
+        "y": 0,
+        "w": 110,
+        "h": 6
+      }
+    },
+    {
+      "id": "label_players",
+      "kind": "icon",
+      "rect": {
+        "x": 246,
+        "y": 0,
+        "w": 47,
+        "h": 6
+      }
+    },
+    {
+      "id": "label_room_name",
+      "kind": "icon",
+      "rect": {
+        "x": 294,
+        "y": 0,
+        "w": 60,
+        "h": 6
+      }
+    },
+    {
+      "id": "label_show_in_room_list",
+      "kind": "icon",
+      "rect": {
+        "x": 355,
+        "y": 0,
+        "w": 86,
+        "h": 6
+      }
+    },
+    {
+      "id": "title_new_room",
+      "kind": "icon",
+      "rect": {
+        "x": 442,
+        "y": 0,
+        "w": 109,
+        "h": 15
+      }
+    }
+  ]
+}

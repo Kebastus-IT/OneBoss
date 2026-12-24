@@ -4,6 +4,7 @@ import signupSheet from '../../assets/Login/OneBoss_auth_ui/window_signup_sheet.
 import fieldSheet from '../../assets/Login/OneBoss_auth_ui/field_sheet.png'
 import checkboxSheet from '../../assets/Login/OneBoss_auth_ui/checkbox_sheet.png'
 import warningsSheet from '../../assets/Login/OneBoss_auth_ui/warnings_sheet.png'
+import { fitPixelScale } from '../../lib/sprite.js'
 
 /*
   The login and sign-up windows from OneBoss_auth_ui. All positions come from its layout.json
@@ -58,20 +59,9 @@ export const WARNINGS = {
   byKey: Object.fromEntries(layout.warnings.messages.map((m) => [m.key, m])),
 }
 
-/*
-  One scale for both windows, fitted to the taller sign-up one, so switching keeps the size.
-  The scale is picked so one art pixel is a whole number of the screen's physical pixels:
-  that keeps pixels square. On Retina (2 physical per CSS pixel) this allows 2.5, 3.5 too.
-  If even 2 does not fit (phones), the window is simply shrunk to fit.
-*/
+// One scale for both windows, fitted to the taller sign-up one, so switching keeps the size
 export function getPanelScale() {
-  const fit = Math.min(
-    (window.innerWidth * 0.94) / SIGNUP.frameWidth,
-    (window.innerHeight * 0.94) / SIGNUP.frameHeight,
-  )
-  const dpr = window.devicePixelRatio || 1
-  const crisp = Math.floor(fit * dpr) / dpr
-  return crisp >= 2 ? Math.min(4, crisp) : fit
+  return fitPixelScale(SIGNUP.frameWidth, SIGNUP.frameHeight)
 }
 
 // Style that puts an element over a box of the art. --s on the window is the current scale.

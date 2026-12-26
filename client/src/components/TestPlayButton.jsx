@@ -11,7 +11,7 @@ export default function TestPlayButton() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
 
-  if (pathname === GAME_PATH) return null
+  if (pathname === GAME_PATH || pathname.startsWith('/room/')) return null
 
   return (
     <button type="button" className="test-button" lang="en" onClick={() => navigate(GAME_PATH)}>

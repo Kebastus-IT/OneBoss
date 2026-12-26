@@ -50,6 +50,7 @@ export function centred(sheet, id, boxWidth) {
 export const ROOM = {
   topbar: [0, 0, 400, 23],
   logo: [6, 0],
+  result: [127, 6, 149, 10],
   // Top right, where the list has PROFILE and LOG OUT; SETTINGS is the host's
   settings: { box: [282, 3, 61, 15], icon: ['icon_gear', 5, 4], word: ['txt_settings', 15, 4] },
   leave: { box: [348, 3, 46, 15], icon: ['icon_logout', 5, 4], word: ['txt_leave', 15, 4] },

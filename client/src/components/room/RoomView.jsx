@@ -10,6 +10,7 @@ import { ROOM, centred } from './roomUi.js'
 
 const R = ROOM
 const SEATS = 4
+const RESULTS = { victory: 'VICTORY!', defeat: 'PARTY DEFEATED', cancelled: 'FIGHT CANCELLED' }
 const GEMS = { open: 'gem_open', full: 'gem_full', fighting: 'gem_fight' }
 
 // A button of the top bar or the invite: [sheet, id, x, y] for its icon and word
@@ -50,7 +51,7 @@ const HINT_TEXT = {
   - lobby: the room's state (useLobbyRoom.js); me: the player's id
   - notice: { message, kind, key } or null, a banner (Banner.jsx)
   - kicking: the id of the player whose row asks KICK THIS PLAYER?
-  - on: { hero(id), ready(bool), start(), finish(), copy(), newLink(), settings(), leave(),
+  - on: { hero(id), ready(bool), start(), resume(), finish(), copy(), newLink(), settings(), leave(),
           kick(id), confirmKick(), cancelKick() }
   - settingsRef: the SETTINGS button, so the focus can come back to it
 */
@@ -82,11 +83,16 @@ export default function RoomView({ images, lobby, me, notice, kicking, on, setti
 
   // READY: off without a hero or in a fight; once Ready it turns into CANCEL READY
   const readyBox = isHost ? R.ready : R.readyWide
-  const readyOff = fighting || !self?.hero
+  const readyOff = !self?.hero
   const readyWord = readyOff ? 'txt_ready_disabled' : self.ready ? 'txt_cancel_ready' : 'txt_ready_btn'
 
   return (
     <RoomScene images={images}>
+      {lobby.lastOutcome && (
+        <p className="kit-text room__result" style={at(R.result)} role="status">
+          {RESULTS[lobby.lastOutcome]}
+        </p>
+      )}
       {isHost && (
         <SpriteButton
           kit={kit}
@@ -189,16 +195,20 @@ export default function RoomView({ images, lobby, me, notice, kicking, on, setti
         {fighting ? 'In a fight' : HINT_TEXT[hint]}
       </p>
 
-      <SpriteButton
-        kit={kit}
-        box={readyBox}
-        red={!readyOff && !self.ready}
-        label={self?.ready ? 'Cancel ready' : 'Ready'}
-        aria-pressed={Boolean(self?.ready)}
-        disabled={readyOff}
-        onClick={() => on.ready(!self.ready)}
-        word={[ROOM_TEXT, readyWord, centred(ROOM_TEXT, readyWord, readyBox[2]), R.bigWordY]}
-      />
+      {fighting ? (
+        <SpriteButton kit={kit} box={readyBox} label="Rejoin fight" onClick={on.resume} textY={R.bigWordY - 2} />
+      ) : (
+        <SpriteButton
+          kit={kit}
+          box={readyBox}
+          red={!readyOff && !self.ready}
+          label={self?.ready ? 'Cancel ready' : 'Ready'}
+          aria-pressed={Boolean(self?.ready)}
+          disabled={readyOff}
+          onClick={() => on.ready(!self.ready)}
+          word={[ROOM_TEXT, readyWord, centred(ROOM_TEXT, readyWord, readyBox[2]), R.bigWordY]}
+        />
+      )}
       {isHost && !fighting && (
         <SpriteButton
           kit={kit}
@@ -215,12 +225,12 @@ export default function RoomView({ images, lobby, me, notice, kicking, on, setti
           ]}
         />
       )}
-      {/* The arena is not tied to rooms yet: until it is, the host ends the fight by hand */}
+      {/* The host can cancel a fight from the room. */}
       {isHost && fighting && (
         <SpriteButton
           kit={kit}
           box={R.start}
-          label="End fight (test)"
+          label="End fight"
           onClick={on.finish}
           textY={R.bigWordY - 2}
         />

@@ -1,9 +1,13 @@
-﻿import { Room } from '@colyseus/core';
+﻿import { matchMaker, Room } from '@colyseus/core';
+import { readArenaTicket } from '../roomTicket.js';
 import { BOSS_MAX_HP, SHOT_DAMAGE, SHOT_SPEED, SHOT_COOLDOWN_MS, hitsBoss,
   SLAM_FIRST_MS, SLAM_INTERVAL_MS, SLAM_IMPACT_MS, SLAM_DURATION_MS, SLAM_ORIGIN,
   PULSE_SPEED, PULSE_DAMAGE, PLAYER_MAX_HP, hitsPlayer } from '../rules/combat.js';
 
 const SPEED = 80;
+const COUNTDOWN_MS = 3000;
+const LOAD_TIMEOUT_MS = 60_000;
+const RETURN_TIMEOUT_MS = 30_000;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 export class ArenaRoom extends Room {
@@ -14,12 +18,18 @@ export class ArenaRoom extends Room {
   bossHp = BOSS_MAX_HP;
   pulses = new Map();
   nextPulseId = 0;
+  // null waits for the party, a positive value counts down, zero allows combat.
+  countdownMs = 0;
   elapsedMs = 0;
   nextSlamAt = SLAM_FIRST_MS;
   slamStartedAt = null;
   slamImpacted = false;
   outcome = 'playing';
   runId = 0;
+
+  get canPlay() {
+    return this.outcome === 'playing' && this.countdownMs === 0;
+  }
 
   resetRun(requesterId) {
     this.runId++;
@@ -49,10 +59,34 @@ export class ArenaRoom extends Room {
     this.pulses.clear();
     this.slamStartedAt = null;
     for (const player of this.players.values()) player.moveX = player.moveY = 0;
+
+    if (this.lobbyId) this.returnToLobby(outcome);
   }
 
-  onCreate() {
+  returnToLobby(outcome) {
+    const lobby = matchMaker.getLocalRoomById(this.lobbyId);
+    if (!lobby) return this.disconnect();
+    return lobby.finishFight(this.roomId, outcome).catch(error => {
+      console.error('Could not return the party to its lobby:', error);
+    });
+  }
+
+  async onCreate({ lobbyId, heroes } = {}) {
+    if (lobbyId) {
+      this.lobbyId = lobbyId;
+      this.countdownMs = null;
+      this.roster = new Map(heroes.map(player => [player.id, player]));
+      this.maxClients = this.roster.size;
+
+      // Party arenas close through the lobby so it cannot stay stuck in "fighting".
+      this.autoDispose = false;
+      this.loadTimeout = this.clock.setTimeout(() => this.returnToLobby('cancelled'), LOAD_TIMEOUT_MS);
+      // Keep the public PLAY button from joining a party's fight.
+      await this.setPrivate(true);
+    }
+
     this.onMessage('retry', (client, runId) => {
+      if (this.lobbyId) return;
       const player = this.players.get(client.sessionId);
       if (!player || runId !== this.runId) return;
       if (this.outcome !== 'playing') this.resetRun(client.sessionId);
@@ -63,7 +97,7 @@ export class ArenaRoom extends Room {
     });
     this.onMessage('fire', (client, aim) => {
       const player = this.players.get(client.sessionId);
-      if (this.outcome !== 'playing' || !player || !player.active || player.hp <= 0 || !aim || !Number.isFinite(aim.x) || !Number.isFinite(aim.y)) return;
+      if (!this.canPlay || !player || !player.active || player.hp <= 0 || !aim || !Number.isFinite(aim.x) || !Number.isFinite(aim.y)) return;
       const x = clamp(aim.x, -1, 1);
       const y = clamp(aim.y, -1, 1);
       const length = Math.hypot(x, y);
@@ -75,7 +109,7 @@ export class ArenaRoom extends Room {
     });
     this.onMessage('input', (client, input) => {
       const player = this.players.get(client.sessionId);
-      if (this.outcome !== 'playing' || !player || !player.active || player.hp <= 0 || !input || typeof input !== 'object') return;
+      if (!this.canPlay || !player || !player.active || player.hp <= 0 || !input || typeof input !== 'object') return;
       const x = Number.isFinite(input.x) ? clamp(input.x, -1, 1) : 0;
       const y = Number.isFinite(input.y) ? clamp(input.y, -1, 1) : 0;
       const length = Math.hypot(x, y);
@@ -96,7 +130,10 @@ export class ArenaRoom extends Room {
     this.setSimulationInterval((delta) => {
       const tickMs = Math.min(delta, 100);
       const seconds = tickMs / 1000;
-      if (this.outcome === 'playing' && [...this.players.values()].some(player => player.active)) {
+      if (this.countdownMs > 0) {
+        this.countdownMs = Math.max(0, this.countdownMs - tickMs);
+        if (this.countdownMs === 0) this.loadTimeout.clear();
+      } else if (this.canPlay && [...this.players.values()].some(player => player.active)) {
         this.elapsedMs += tickMs;
         if (this.elapsedMs >= this.nextSlamAt) {
           this.slamStartedAt = this.nextSlamAt;
@@ -155,22 +192,86 @@ export class ArenaRoom extends Room {
         else if ([...this.players.values()].filter(player => player.active).every(player => player.hp === 0)) this.finishRun('defeat');
       }
       const currentSlam = this.slamStartedAt === null ? null : this.elapsedMs - this.slamStartedAt;
-      this.broadcast('players', Array.from(this.players, ([id, p]) => ({ id, x: p.x, y: p.y, facing: p.facing, hp: p.hp, active: p.active })));
+      this.broadcast('players', Array.from(this.players, ([id, p]) => ({ id, username: p.username, hero: p.hero,
+        x: p.x, y: p.y, facing: p.facing, hp: p.hp, active: p.active })));
       this.broadcast('combat', { arrows: Array.from(this.arrows.values()), bossHp: this.bossHp,
         pulses: Array.from(this.pulses.values()),
+        countdown: this.countdownMs === null ? null : Math.ceil(this.countdownMs / 1000),
         slamElapsed: currentSlam !== null && currentSlam < SLAM_DURATION_MS ? currentSlam : null,
         outcome: this.outcome, runId: this.runId });
     }, 50);
   }
 
+  onAuth(client, { ticket } = {}) {
+    if (!this.lobbyId) return { hero: 'archer' };
+
+    let pass;
+    try {
+      pass = readArenaTicket(ticket);
+    } catch {
+      throw new Error('Invalid ticket');
+    }
+
+    const member = this.roster.get(pass.userId);
+    if (pass.arenaId !== this.roomId || !member) {
+      throw new Error('Not in this party');
+    }
+    for (const player of this.players.values()) {
+      if (player.userId === pass.userId && player.active) throw new Error('Already in this fight');
+    }
+    return member;
+  }
+
   onJoin(client) {
-    const player = this.newPlayer(this.players.size);
+    let player;
+    if (this.lobbyId) {
+      // A new connection gets a new session ID, but keeps the same player.
+      for (const [sessionId, previous] of this.players) {
+        if (previous.userId !== client.auth.id) continue;
+        if (previous.active) throw new Error('Already in this fight');
+        previous.returnTimeout.clear();
+        this.players.delete(sessionId);
+        player = previous;
+        break;
+      }
+    }
+    player ??= this.newPlayer(this.players.size);
+    player.userId = client.auth.id;
+    player.username = client.auth.username;
+    player.hero = client.auth.hero;
     player.active = this.outcome === 'playing';
     this.players.set(client.sessionId, player);
+
+    // The scene connects after loading its assets. Start once the whole party is here.
+    if (this.countdownMs === null && this.clients.length === this.roster.size) {
+      this.countdownMs = COUNTDOWN_MS;
+    }
   }
 
   onLeave(client) {
-    this.players.delete(client.sessionId);
+    const player = this.players.get(client.sessionId);
+    if (!player) return;
+    if (!this.lobbyId) {
+      this.players.delete(client.sessionId);
+      return;
+    }
+
+    player.active = false;
+    player.moveX = player.moveY = 0;
+    if (this.countdownMs > 0) this.countdownMs = null;
+    player.returnTimeout = this.clock.setTimeout(() => this.removePlayer(player.userId), RETURN_TIMEOUT_MS);
+  }
+
+  removePlayer(userId) {
+    if (!this.roster.delete(userId)) return;
+    for (const [sessionId, player] of this.players) {
+      if (player.userId !== userId) continue;
+      player.returnTimeout?.clear();
+      this.players.delete(sessionId);
+      this.clients.getById(sessionId)?.leave();
+    }
+    // A missing player prevents the countdown. Once combat starts, the others can continue.
+    if (this.countdownMs !== 0 || this.players.size === 0) this.returnToLobby('cancelled');
   }
 }
 

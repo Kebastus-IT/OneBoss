@@ -7,7 +7,7 @@ export const PAGE_SIZE = 6;
 
 /*
   GET /api/lobbies?page=2: one page of the room list, newest first.
-  { rooms: [card], page, pages }, card as Lobby.toListItem. A page past the end gives the last one.
+  { rooms: [card], page, pages, username }, card as Lobby.toListItem. A page past the end gives the last one.
   Full and fighting rooms are listed too, so players see them; rooms off the list are not.
 */
 export async function listLobbies(req, res) {
@@ -20,7 +20,10 @@ export async function listLobbies(req, res) {
         .skip((page - 1) * PAGE_SIZE)
         .limit(PAGE_SIZE)
         .populate('host', 'username');
-    res.json({ rooms: lobbies.map((lobby) => lobby.toListItem(heroesIn(lobby.id))), page, pages });
+    res.json({
+        rooms: lobbies.map((lobby) => lobby.toListItem(heroesIn(lobby.id))),
+        page, pages, username: req.user.username,
+    });
 }
 
 // POST /api/lobbies: the player who creates a lobby hosts it and is its first player. 201 { id }

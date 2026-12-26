@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { Client } from '@colyseus/sdk'
+
+const server = 'http://localhost:3000'
+
+// Keep the first arrow even after the server removes it on impact.
+function watchArena(room) {
+  const view = { players: [], firstArrow: null, bossHp: null }
+  room.onMessage('players', players => {
+    view.players = players
+  })
+  room.onMessage('combat', combat => {
+    view.firstArrow ??= combat.arrows[0]
+    view.bossHp = combat.bossHp
+  })
+  return view
+}
+
+async function waitFor(condition, description) {
+  const deadline = Date.now() + 3000
+  while (!condition()) {
+    if (Date.now() >= deadline) throw new Error(`Timed out waiting for ${description}`)
+    await new Promise(resolve => setTimeout(resolve, 20))
+  }
+}
+
+test('one archer shot reaches both players and deals 10 damage', async t => {
+  const shooter = await new Client(server).create('arena')
+  t.after(() => shooter.leave())
+  const shooterView = watchArena(shooter)
+
+  const teammate = await new Client(server).joinById(shooter.roomId)
+  t.after(() => teammate.leave())
+  const teammateView = watchArena(teammate)
+
+  const views = [shooterView, teammateView]
+  await waitFor(() => views.every(view => view.players.length === 2 && view.bossHp === 100),
+    'both players to see the full-health boss')
+
+  // Aim from the bow toward the center of the boss in arena coordinates.
+  const player = shooterView.players.find(p => p.id === shooter.sessionId)
+  const dx = 200 - player.x
+  const dy = 32 - (player.y - 16)
+  const distance = Math.hypot(dx, dy)
+  shooter.send('fire', { x: dx / distance, y: dy / distance })
+
+  await waitFor(() => views.every(view => view.firstArrow && view.bossHp === 90),
+    'both players to see the arrow and 90 boss HP')
+  assert.equal(shooterView.firstArrow.id, teammateView.firstArrow.id)
+})

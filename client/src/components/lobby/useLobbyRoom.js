@@ -1,6 +1,6 @@
 import { Client } from '@colyseus/sdk'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ApiError } from '../../api/auth.js'
+import { ApiError, matchesTabUser } from '../../api/auth.js'
 import { myLobby } from '../../api/lobbies.js'
 import { GAME_SERVER_URL } from '../../lib/gameServer.js'
 
@@ -17,14 +17,16 @@ const GIVE_UP_MS = 30_000
   The live room of lobby `lobbyId`: GET /api/lobbies/mine gives a ticket, the ticket opens the room.
   Returns:
   - status: 'connecting' | 'live' | 'reconnecting' | 'lost' (gave up) | 'left' (pressed Leave)
-            | 'kicked' | 'replaced' (opened in another tab) | 'notMember' | 'signedOut'
+            | 'kicked' | 'replaced' (opened in another tab) | 'notMember' | 'signedOut' | 'accountChanged'
   - lobby:  the room's last 'state' message (server/src/game/rooms/LobbyRoom.js),
             with status 'waiting' | 'fighting'
   - me:     the player's id; elsewhere: the lobby they are in instead (with 'notMember')
   - send(type, payload), leave()
   - reconnect(): tries again after 'lost', or takes the room back from another tab ('replaced')
   handlers, all optional:
-  - start({ name, heroes }):  the host started the fight
+  - start({ arenaId, ticket }): the host started the fight
+  - startFailed(): the arena could not be created
+  - resumeFailed(): the player no longer has a place in the fight
   - settings({ ok, reason }): the server's answer to the host's 'settings'
 */
 export function useLobbyRoom(lobbyId, handlers = {}) {
@@ -58,6 +60,10 @@ export function useLobbyRoom(lobbyId, handlers = {}) {
         return
       }
       if (cancelled) return
+      if (!matchesTabUser(pass.userId)) {
+        setStatus('accountChanged')
+        return
+      }
       if (pass.id !== lobbyId) {
         setElsewhere(pass.id)
         setStatus('notMember')
@@ -83,6 +89,8 @@ export function useLobbyRoom(lobbyId, handlers = {}) {
       setStatus('live')
       room.onMessage('state', setLobby)
       room.onMessage('start', (start) => handlersRef.current.start?.(start))
+      room.onMessage('startFailed', () => handlersRef.current.startFailed?.())
+      room.onMessage('resumeFailed', () => handlersRef.current.resumeFailed?.())
       room.onMessage('settings', (answer) => handlersRef.current.settings?.(answer))
       room.onLeave((code) => {
         roomRef.current = null

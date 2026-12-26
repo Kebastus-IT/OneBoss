@@ -26,6 +26,7 @@ export default function LobbyScreen() {
   const scale = usePixelScale(getLobbyScale)
   const createRef = useRef(null)
   const [rooms, setRooms] = useState(null)
+  const [username, setUsername] = useState(null)
   const [page, setPage] = useState(1)
   const [pages, setPages] = useState(1)
   const [loading, setLoading] = useState(true)
@@ -54,6 +55,7 @@ export default function LobbyScreen() {
       listLobbies(wanted).then(
         (list) => {
           setRooms(list.rooms)
+          setUsername(list.username)
           setPage(list.page)
           setPages(list.pages)
           setLoading(false)
@@ -162,6 +164,7 @@ export default function LobbyScreen() {
       <div className="lobby__page" inert={open}>
         <LobbyList
           rooms={rooms}
+          username={username}
           page={page}
           pages={pages}
           loading={loading}

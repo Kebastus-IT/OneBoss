@@ -1,6 +1,7 @@
-import { CloseCode, Room } from '@colyseus/core';
+import { CloseCode, matchMaker, Room } from '@colyseus/core';
 import Lobby, { settingsSchema } from '../../models/Lobby.js';
-import { readTicket } from '../roomTicket.js';
+import { issueArenaTicket, readTicket } from '../roomTicket.js';
+import { createPartyArena } from '../arenaRooms.js';
 
 export const HEROES = ['archer', 'warrior', 'druid'];
 
@@ -20,7 +21,7 @@ export const REPLACED = 4902; // the same player connected again, from another t
 
   Players get in with a ticket from GET /api/lobbies/mine (roomTicket.js) and see
   everything in one 'state' message, sent again on every change:
-    { id, name, status, maxPlayers, listed, inviteCode, hostId,
+    { id, name, status, arenaId, lastOutcome, maxPlayers, listed, inviteCode, hostId,
       players: [{ id, username, hero, ready, online }] }
 
   Messages from players:
@@ -29,10 +30,11 @@ export const REPLACED = 4902; // the same player connected again, from another t
     'kick'    userId    (host only)
     'invite'            (host only) a new room code, the old code and link stop working
     'start'             (host only) when everyone is online, with a hero, and Ready
-    'finish'            (host only) ends the fight: a stand-in until the arena does it
+    'resume'            requests a new ticket for the current fight
+    'finish'            (host only) cancels the current fight
     'settings' { name, maxPlayers, listed }   (host only) as in the New Room window;
                not fewer seats than players
-  The room answers 'start' with a 'start' message to everyone: { name, heroes },
+  Each player gets a 'start' message with the shared arenaId and their own ticket,
   and 'settings' with a 'settings' message to the host: { ok: true } or
   { ok: false, reason: 'invalid' | 'seats' }.
 */
@@ -46,6 +48,8 @@ export class LobbyRoom extends Room {
     members = new Map(); // userId -> { sessionId, hero, ready, timer }
     lobby = null; // the MongoDB document, with usernames
     closing = false;
+    arenaId = null;
+    lastOutcome = null;
 
     async onCreate({ lobbyId }) {
         this.roomId = lobbyId;
@@ -81,10 +85,22 @@ export class LobbyRoom extends Room {
             const { modifiedCount } = await Lobby.updateOne({ _id: this.roomId, status: 'waiting' }, { status: 'fighting' });
             if (!modifiedCount) return;
             const heroes = this.players().map((u) => ({ id: u.id, username: u.username, hero: this.members.get(u.id)?.hero }));
+            let arenaId;
+            try {
+                arenaId = await createPartyArena(this.roomId, heroes);
+            } catch (error) {
+                console.error('Could not create party arena:', error);
+                await this.finishFight();
+                this.broadcast('startFailed');
+                return;
+            }
+            this.arenaId = arenaId;
+            this.lastOutcome = null;
             // After the fight everyone is back here and gets Ready again
             for (const member of this.members.values()) member.ready = false;
             await this.sync();
-            this.broadcast('start', { name: this.lobby.name, heroes });
+            // Use each authenticated lobby connection, since browser tabs share cookies.
+            for (const player of this.clients) this.sendArenaEntry(player);
         });
         this.onMessage('settings', async (client, wanted) => {
             if (!this.isHost(client)) return;
@@ -100,6 +116,7 @@ export class LobbyRoom extends Room {
             await this.sync();
             client.send('settings', { ok: true });
         });
+        this.onMessage('resume', (client) => this.sendArenaEntry(client));
         this.onMessage('finish', async (client) => {
             if (!this.isHost(client) || !this.fighting()) return;
             await this.finishFight();
@@ -132,6 +149,18 @@ export class LobbyRoom extends Room {
         member.timer = null;
         if (previous) previous.leave(REPLACED);
         this.sendState();
+        if (this.arenaId) this.sendArenaEntry(client);
+    }
+
+    sendArenaEntry(client) {
+        if (!this.memberOf(client) || !this.arenaId) return;
+        const arena = matchMaker.getLocalRoomById(this.arenaId);
+        if (!arena?.roster?.has(client.auth.userId)) {
+            client.send('resumeFailed');
+            return;
+        }
+        const ticket = issueArenaTicket(client.auth.userId, this.arenaId);
+        client.send('start', { arenaId: this.arenaId, ticket });
     }
 
     async onLeave(client, code) {
@@ -150,17 +179,23 @@ export class LobbyRoom extends Room {
         }
     }
 
-    // The fight is over: the lobby takes players again. The arena will call this when
-    // it is tied to lobbies; until then the host's 'finish' does.
-    async finishFight() {
+    async finishFight(arenaId = this.arenaId, outcome = null) {
+        // A late result from an earlier arena must not end the current fight.
+        if (this.closing || arenaId !== this.arenaId) return;
+        const arena = arenaId && matchMaker.getLocalRoomById(arenaId);
+        this.arenaId = null;
+        this.lastOutcome = outcome;
+        for (const member of this.members.values()) member.ready = false;
         await Lobby.updateOne({ _id: this.roomId }, { status: 'waiting' });
         await this.sync();
+        await arena?.disconnect();
     }
 
     // Takes a player out of the lobby for good
     async drop(userId) {
         this.members.get(userId)?.timer?.clear();
         this.members.delete(userId);
+        if (this.arenaId) matchMaker.getLocalRoomById(this.arenaId)?.removePlayer(userId);
         const lobby = await Lobby.removePlayer(this.roomId, userId);
         if (lobby) await this.sync();
         else this.close();
@@ -176,6 +211,7 @@ export class LobbyRoom extends Room {
             if (ids.has(userId)) continue;
             member.timer?.clear();
             this.members.delete(userId);
+            if (this.arenaId) matchMaker.getLocalRoomById(this.arenaId)?.removePlayer(userId);
             if (member.sessionId) this.clients.getById(member.sessionId)?.leave(KICKED);
         }
         for (const userId of ids) {
@@ -193,6 +229,8 @@ export class LobbyRoom extends Room {
             id: lobby.id,
             name: lobby.name,
             status: lobby.status,
+            arenaId: this.arenaId,
+            lastOutcome: this.lastOutcome,
             maxPlayers: lobby.maxPlayers,
             listed: lobby.listed,
             inviteCode: lobby.inviteCode,
@@ -234,6 +272,7 @@ export class LobbyRoom extends Room {
     close() {
         if (this.closing) return;
         this.closing = true;
+        if (this.arenaId) matchMaker.getLocalRoomById(this.arenaId)?.disconnect();
         this.disconnect();
     }
 }

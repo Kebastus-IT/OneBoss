@@ -9,7 +9,7 @@ import leftUrl from '../assets/archer/oneboss_archer_left_test_sheet.png'
 import rightUrl from '../assets/archer/oneboss_archer_right_test_sheet.png'
 import { GameInput } from '../input/GameInput'
 import { BossPreview } from '../rendering/BossPreview'
-import { MatchClient, type Player, type CombatState } from '../network/MatchClient'
+import { MatchClient, type ArenaEntry, type Player, type CombatState } from '../network/MatchClient'
 
 const textures = {
   room: 'room',
@@ -31,6 +31,7 @@ export class ArenaScene extends Phaser.Scene {
   private result!: Phaser.GameObjects.Text
   private retryButton!: Phaser.GameObjects.Text
   private outcome: CombatState['outcome'] = 'playing'
+  private countdown: number | null = null
   private runId = 0
   private halo!: Phaser.GameObjects.Ellipse
   private status!: Phaser.GameObjects.Text
@@ -40,7 +41,7 @@ export class ArenaScene extends Phaser.Scene {
   private pingMs?: number
   private stopped = false
 
-  constructor() {
+  constructor(private readonly arena?: ArenaEntry) {
     super('arena')
   }
 
@@ -63,6 +64,7 @@ export class ArenaScene extends Phaser.Scene {
     this.localHp = 100
     this.localActive = true
     this.outcome = 'playing'
+    this.countdown = null
     this.runId = 0
     this.ownId = undefined
     this.stopped = false
@@ -88,7 +90,7 @@ export class ArenaScene extends Phaser.Scene {
       if (this.outcome !== 'playing' || !this.localActive) this.match.retry(this.runId)
     })
     this.controls = new GameInput(this)
-    this.match = new MatchClient()
+    this.match = new MatchClient(this.arena)
     this.input.on('pointerdown', this.fire, this)
     const disconnect = () => {
       if (this.stopped) return
@@ -102,11 +104,16 @@ export class ArenaScene extends Phaser.Scene {
     this.events.once('destroy', disconnect)
     void this.match.connect(
       (players, ownId) => { if (!this.stopped) this.renderPlayers(players, ownId) },
-      () => { if (!this.stopped) this.status.setText('Disconnected. Leave and rejoin to retry.') },
+      () => {
+        if (this.stopped) return
+        this.status.setText(this.arena ? 'Disconnected. Return to the room to rejoin.' : 'Disconnected. Leave and rejoin to retry.')
+      },
       (pingMs) => { this.pingMs = pingMs },
       (state) => { if (!this.stopped) this.renderCombat(state) },
-    ).catch(() => {
-      if (!this.stopped) this.status.setText('Connection failed. Start server, then rejoin.')
+    ).catch((error) => {
+      if (this.stopped) return
+      console.error('Arena connection failed:', error.message)
+      this.status.setText('Could not join the arena. Return to the room.')
     })
   }
 
@@ -142,11 +149,12 @@ export class ArenaScene extends Phaser.Scene {
         this.halo.setPosition(player.x, player.y - 2).setVisible(player.active)
       }
     }
-    this.status.setText(`HP: ${this.localHp} | players: ${players.length} | ping: ${this.pingMs === undefined ? "--" : `${this.pingMs} ms`}`)
+    const name = localPlayer?.username ? `${localPlayer.username} | ` : ''
+    this.status.setText(`${name}HP: ${this.localHp} | players: ${players.length} | ping: ${this.pingMs === undefined ? "--" : `${this.pingMs} ms`}`)
   }
 
   private fire(pointer: Phaser.Input.Pointer) {
-    if (this.outcome !== 'playing' || !this.localActive || this.localHp <= 0 || !pointer.leftButtonDown()) return
+    if (this.countdown !== 0 || this.outcome !== 'playing' || !this.localActive || this.localHp <= 0 || !pointer.leftButtonDown()) return
     const local = this.ownId && this.players.get(this.ownId)
     if (!local) return
     const aim = this.controls.aimFrom(local.x, local.y - 16).normalize()
@@ -154,6 +162,7 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   private renderCombat(state: CombatState) {
+    this.countdown = state.countdown
     this.outcome = state.outcome
     this.runId = state.runId
     this.updateMenu()
@@ -194,11 +203,17 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   private updateMenu() {
+    if (this.countdown !== 0) {
+      const message = this.countdown === null ? 'Waiting for party...' : String(this.countdown)
+      this.result.setText(message).setVisible(true)
+      this.retryButton.setVisible(false)
+      return
+    }
     const ended = this.outcome !== 'playing'
     const waiting = !ended && !this.localActive
     this.result.setText(waiting ? 'Ready to join?' : this.outcome === 'victory' ? 'Victory!' : 'Party defeated')
       .setVisible(ended || waiting)
-    this.retryButton.setText(waiting ? 'Play' : 'Retry').setVisible(ended || waiting)
+    this.retryButton.setText(waiting ? 'Play' : 'Retry').setVisible(!this.arena && (ended || waiting))
   }
 
   update(time: number) {
@@ -213,7 +228,7 @@ export class ArenaScene extends Phaser.Scene {
     if (time - this.lastSend < 50) return
     this.lastSend = time
     const local = this.ownId && this.players.get(this.ownId)
-    if (!local || !this.localActive) return
+    if (!local || !this.localActive || this.countdown !== 0) return
     const movement = document.hasFocus() ? this.controls.movement() : new Phaser.Math.Vector2()
     const aim = this.controls.aimFrom(local.x, local.y - 16).normalize()
     this.match.send({ x: movement.x, y: movement.y, aimX: aim.x, aimY: aim.y })

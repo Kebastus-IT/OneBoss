@@ -71,6 +71,7 @@ function Loading() {
 */
 export default function LobbyList({
   rooms,
+  username,
   page,
   pages,
   loading,
@@ -129,6 +130,12 @@ export default function LobbyList({
 
       <span className="kit-box" style={stripStyle(kit, ['topbar'], L.topbar, LIST_KIT.sprites)} />
       <KitSprite sheet={LIST_KIT} id="logo" at={L.logo} />
+      {username && (
+        <p className="kit-text lobby-list__username" style={at(L.username)} title={username}>
+          <span className="visually-hidden">Signed in as </span>
+          {username}
+        </p>
+      )}
       <ListButton kit={kit} spec={L.profile} label="Profile" onClick={onProfile} />
       <ListButton kit={kit} spec={L.logout} label="Log out" onClick={onLogOut} />
 

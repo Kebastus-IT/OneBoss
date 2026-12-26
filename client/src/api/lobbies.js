@@ -18,7 +18,7 @@ async function request(method, path = '', body) {
 }
 
 /*
-  One page of the room list (6 cards), newest first: { rooms, page, pages }.
+  One page of the room list (6 cards), newest first: { rooms, page, pages, username }.
   A room: { id, name, host, maxPlayers, heroes: ['archer' | 'warrior' | 'druid' | null],
             state: 'open' | 'full' | 'fighting' }
 */

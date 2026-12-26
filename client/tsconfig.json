@@ -4,6 +4,7 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "types": ["vite/client"],
+    "allowJs": true,
     "noEmit": true,
     "skipLibCheck": true
   },

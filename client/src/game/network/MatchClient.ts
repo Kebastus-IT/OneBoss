@@ -1,21 +1,29 @@
 ﻿import { Client, type Room } from '@colyseus/sdk'
+import { GAME_SERVER_URL } from '../../lib/gameServer.js'
 
-export type Player = { id: string, x: number, y: number, facing: 'up' | 'down' | 'left' | 'right', hp: number, active: boolean }
+export type ArenaEntry = { arenaId: string, ticket: string }
+export type Player = { id: string, username?: string, hero: 'archer' | 'warrior' | 'druid', x: number, y: number, facing: 'up' | 'down' | 'left' | 'right', hp: number, active: boolean }
 export type Arrow = { id: string, x: number, y: number, dx: number, dy: number }
-export type CombatState = { arrows: Arrow[], bossHp: number, pulses: Arrow[], slamElapsed: number | null, outcome: 'playing' | 'victory' | 'defeat', runId: number }
+export type CombatState = { countdown: number | null, arrows: Arrow[], bossHp: number, pulses: Arrow[], slamElapsed: number | null, outcome: 'playing' | 'victory' | 'defeat', runId: number }
 export type PlayerInput = { x: number, y: number, aimX: number, aimY: number }
 
 export class MatchClient {
   private room?: Room
   private closed = false
 
+  constructor(private readonly arena?: ArenaEntry) {}
+
   async connect(onPlayers: (players: Player[], ownId: string) => void, onDisconnect: () => void, onPing: (milliseconds: number) => void, onCombat: (state: CombatState) => void) {
-    const address = import.meta.env.VITE_GAME_SERVER_URL || `${window.location.protocol}//${window.location.hostname}:3000`
-    const room = await new Client(address).joinOrCreate('arena')
+    const client = new Client(GAME_SERVER_URL)
+    const room = this.arena
+      ? await client.joinById(this.arena.arenaId, { ticket: this.arena.ticket })
+      : await client.joinOrCreate('arena')
     if (this.closed) {
       await room.leave()
       return
     }
+    // Party reconnects use a fresh ticket from the lobby.
+    if (this.arena) room.reconnection.enabled = false
     this.room = room
     room.onMessage('players', (players: Player[]) => onPlayers(players, room.sessionId))
     room.onMessage('combat', (state: CombatState) => onCombat(state))

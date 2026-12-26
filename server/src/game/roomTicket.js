@@ -12,15 +12,24 @@ import jwt from 'jsonwebtoken';
 */
 const TTL = '60s';
 
-function key() {
-    return createHmac('sha256', process.env.JWT_SECRET).update('lobby room ticket').digest();
+function key(purpose) {
+    return createHmac('sha256', process.env.JWT_SECRET).update(purpose).digest();
 }
 
 export function issueTicket(userId, lobbyId) {
-    return jwt.sign({ userId, lobbyId }, key(), { expiresIn: TTL });
+    return jwt.sign({ userId, lobbyId }, key('lobby room ticket'), { expiresIn: TTL });
 }
 
 // { userId, lobbyId }; throws if the ticket is forged or out of date
 export function readTicket(ticket) {
-    return jwt.verify(String(ticket), key());
+    return jwt.verify(String(ticket), key('lobby room ticket'));
+}
+
+// The lobby issues a separate ticket for each player and each fight.
+export function issueArenaTicket(userId, arenaId) {
+    return jwt.sign({ userId, arenaId }, key('arena room ticket'), { expiresIn: TTL });
+}
+
+export function readArenaTicket(ticket) {
+    return jwt.verify(String(ticket), key('arena room ticket'));
 }

@@ -7,6 +7,12 @@ import { BOSS_MAX_HP, HERO_STATS, hitsBoss, swordHitsBoss,
   slamLanes, SLAM_DAMAGE, PULSE_ANGLES,
   PULSE_SPEED, PULSE_DAMAGE, hitsPlayer, SWING_CONTACT_MS, SWING_DURATION_MS } from '../rules/combat.js';
 
+const Q_COOLDOWNS = {
+  archer: ARROW_VOLLEY.cooldownMs,
+  warrior: SHIELD.cooldownMs,
+  druid: GROVE.cooldownMs,
+};
+
 const COUNTDOWN_MS = 3000;
 const LOAD_TIMEOUT_MS = 60_000;
 const RETURN_TIMEOUT_MS = 30_000;
@@ -89,7 +95,7 @@ export class ArenaRoom extends Room {
     if (player.hero !== 'druid' || this.elapsedMs < player.nextAbilityAt) return;
     if (!Number.isFinite(target?.x) || !Number.isFinite(target?.y) || outsideArena(target.x, target.y)) return;
 
-    player.nextAbilityAt = this.elapsedMs + GROVE.cooldownMs;
+    player.nextAbilityAt = this.elapsedMs + Q_COOLDOWNS[player.hero];
     this.groves.add({
       x: clamp(target.x, FLOOR.left, FLOOR.right),
       y: clamp(target.y, FLOOR.top, FLOOR.bottom),
@@ -110,14 +116,14 @@ export class ArenaRoom extends Room {
   activateShield(player) {
     if (player.hero !== 'warrior' || this.elapsedMs < player.nextAbilityAt) return;
     player.shieldUntil = this.elapsedMs + SHIELD.durationMs;
-    player.nextAbilityAt = this.elapsedMs + SHIELD.cooldownMs;
+    player.nextAbilityAt = this.elapsedMs + Q_COOLDOWNS[player.hero];
   }
 
   startVolley(player, aim) {
     if (player.hero !== 'archer' || this.elapsedMs < player.nextAbilityAt) return;
     if (!Number.isFinite(aim?.x) || !Number.isFinite(aim?.y) || (!aim.x && !aim.y)) return;
 
-    player.nextAbilityAt = this.elapsedMs + ARROW_VOLLEY.cooldownMs;
+    player.nextAbilityAt = this.elapsedMs + Q_COOLDOWNS[player.hero];
     player.volley = { remaining: ARROW_VOLLEY.batches, nextAt: this.elapsedMs };
     const direction = Math.atan2(aim.y, aim.x);
     player.aimX = Math.cos(direction);
@@ -373,6 +379,7 @@ export class ArenaRoom extends Room {
         x: p.x, y: p.y, facing: p.facing, moving: p.moving, hp: p.hp, maxHp: p.maxHp, active: p.active,
         grip: weaponGrip(p), aimX: p.aimX, aimY: p.aimY,
         abilityCooldownMs: Math.max(0, p.nextAbilityAt - this.elapsedMs),
+        abilityCooldownTotalMs: Q_COOLDOWNS[p.hero],
         shieldMs: Math.max(0, p.shieldUntil - this.elapsedMs),
         healing: p.healUntil > this.elapsedMs,
         hit: p.hitUntil > this.elapsedMs
@@ -380,7 +387,8 @@ export class ArenaRoom extends Room {
           : null,
         swing: p.swing && { angle: p.swing.angle, reach: HERO_STATS.warrior.reach, elapsed: this.elapsedMs - p.swing.startedAt },
       })));
-      this.broadcast('combat', { projectiles: Array.from(this.projectiles.values()), bossHp: this.bossHp,
+      this.broadcast('combat', { projectiles: Array.from(this.projectiles.values()),
+        bossHp: this.bossHp, bossMaxHp: BOSS_MAX_HP,
         pulses: Array.from(this.pulses.values()),
         groves: Array.from(this.groves, grove => ({
           x: grove.x, y: grove.y, radius: GROVE.radius,

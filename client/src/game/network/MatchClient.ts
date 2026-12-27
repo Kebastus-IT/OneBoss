@@ -13,6 +13,7 @@ export type Player = {
   hp: number
   maxHp: number
   abilityCooldownMs: number
+  abilityCooldownTotalMs: number
   shieldMs: number
   healing: boolean
   hit: { damage: number, remainingMs: number } | null
@@ -42,6 +43,7 @@ export type CombatState = {
   pulses: MovingObject[]
   groves: { x: number, y: number, radius: number, remainingMs: number }[]
   bossHp: number
+  bossMaxHp: number
   boss: { left: number, right: number, top: number, bottom: number }
   attack: BossAttack | null
   outcome: 'playing' | 'victory' | 'defeat'

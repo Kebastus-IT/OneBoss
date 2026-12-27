@@ -9,6 +9,7 @@ import { SwordSwing } from '../rendering/SwordSwing'
 import { drawPollen } from '../rendering/Pollen'
 import { GameInput } from '../input/GameInput'
 import { BossPreview } from '../rendering/BossPreview'
+import { CombatMeters } from '../rendering/CombatMeters'
 import { MatchClient, type ArenaEntry, type Player, type CombatState } from '../network/MatchClient'
 
 const textures = {
@@ -34,7 +35,7 @@ export class ArenaScene extends Phaser.Scene {
   private boss?: BossPreview
   private localHp = 100
   private localActive = true
-  private bossHealth!: Phaser.GameObjects.Text
+  private meters!: CombatMeters
   private result!: Phaser.GameObjects.Text
   private retryButton!: Phaser.GameObjects.Text
   private outcome: CombatState['outcome'] = 'playing'
@@ -87,9 +88,7 @@ export class ArenaScene extends Phaser.Scene {
     this.status = this.add.text(4, 215, 'Connecting...', {
       fontFamily: 'monospace', fontSize: '8px', color: '#ffffff', backgroundColor: '#202028',
     }).setScrollFactor(0).setDepth(100)
-    this.bossHealth = this.add.text(300, 4, 'Boss HP: --', {
-      fontFamily: 'monospace', fontSize: '8px', color: '#ffffff', backgroundColor: '#202028',
-    }).setScrollFactor(0).setDepth(100)
+    this.meters = new CombatMeters(this)
     this.result = this.add.text(200, 95, '', {
       fontFamily: 'monospace', fontSize: '18px', color: '#ffffff', backgroundColor: '#202028',
     }).setOrigin(0.5).setScrollFactor(0).setDepth(100).setVisible(false)
@@ -117,6 +116,7 @@ export class ArenaScene extends Phaser.Scene {
       (players, ownId) => { if (!this.stopped) this.renderPlayers(players, ownId) },
       () => {
         if (this.stopped) return
+        this.meters.showAbility()
         this.status.setText(this.arena ? 'Disconnected. Return to the room to rejoin.' : 'Disconnected. Leave and rejoin to retry.')
       },
       (pingMs) => { this.pingMs = pingMs },
@@ -149,6 +149,7 @@ export class ArenaScene extends Phaser.Scene {
         this.players.delete(id)
       }
     }
+    this.meters.showPlayers(players, ownId)
     this.shields.clear()
     for (const player of players) {
       let hero = this.players.get(player.id)
@@ -189,15 +190,8 @@ export class ArenaScene extends Phaser.Scene {
       }
     }
     const name = localPlayer?.username ? `${localPlayer.username} | ` : ''
-    const ability = this.abilityStatus(localPlayer)
-    this.status.setText(`${name}HP: ${this.localHp}/${localPlayer?.maxHp ?? "--"} | players: ${players.length} | ping: ${this.pingMs === undefined ? "--" : `${this.pingMs} ms`}${ability}`)
-  }
-
-  private abilityStatus(player?: Player) {
-    if (!player) return ''
-    if (player.shieldMs > 0) return ` | Shield: ${(player.shieldMs / 1000).toFixed(1)}s`
-    if (player.abilityCooldownMs === 0) return ' | Q: Ready'
-    return ` | Q: ${(player.abilityCooldownMs / 1000).toFixed(1)}s`
+    const ping = this.pingMs === undefined ? '--' : `${this.pingMs} ms`
+    this.status.setText(`${name}players: ${players.length} | ping: ${ping}`)
   }
 
   private fire(pointer: Phaser.Input.Pointer) {
@@ -213,6 +207,8 @@ export class ArenaScene extends Phaser.Scene {
     this.outcome = state.outcome
     this.runId = state.runId
     this.updateMenu()
+    const playing = this.countdown === 0 && this.outcome === 'playing'
+    this.meters.showAbility(playing ? this.localPlayer : undefined)
     if (!this.localActive) return
     this.renderGroves(state.groves)
     this.renderAttacks(state)
@@ -235,7 +231,7 @@ export class ArenaScene extends Phaser.Scene {
     this.boss.showAttack(state.attack, this.time.now)
     const local = this.ownId && this.players.get(this.ownId)
     if (local) this.boss.warnAboutPellets(this.cameras.main, local.body, state.pulses)
-    this.bossHealth.setText(`Boss HP: ${state.bossHp}`)
+    this.meters.showBoss(state)
   }
 
   private renderGroves(groves: CombatState['groves']) {

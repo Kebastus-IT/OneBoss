@@ -34,7 +34,8 @@ export type CombatState = {
     kind: 'slam'
     phase: 'warning' | 'windup' | 'impact' | 'recovery'
     progress: number
-    target: { x: number, y: number, width: number, top: number, bottom: number }
+    elapsedMs: number
+    target: { hand: 'left' | 'right', x: number, y: number, width: number, top: number, bottom: number }
   } | null
   outcome: 'playing' | 'victory' | 'defeat'
   runId: number

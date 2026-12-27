@@ -39,7 +39,8 @@ export const SWING_DURATION_MS = 490;
 // World coordinates for the native sealed-arena.png. The floor begins below the wall.
 export const ARENA = { width: 896, height: 448 };
 export const FLOOR = { left: 80, right: 816, top: 136, bottom: 420 };
-export const BOSS = { left: 396, right: 500, top: 32, bottom: 96 };
+// The 240px head is centered on the back wall. The jaw extends below it during a bite.
+export const BOSS = { left: 328, right: 568, top: 43, bottom: 113 };
 
 // Hand positions relative to the bottom center of each 32px body frame.
 const HANDS = {
@@ -103,8 +104,9 @@ export function swordHitsBoss(grip, angle, reach, halfAngle) {
 // Slam timing uses the same clock as the room simulation, in milliseconds.
 export const SLAM_FIRST_MS = 2500;
 export const SLAM_INTERVAL_MS = 5000;
-export const SLAM_WIDTH = 64;
-export const SLAM_Y = 162;
+// The fist's 110px contact slot is 116px below the wall anchor and 24px deep.
+export const SLAM_WIDTH = 110;
+export const SLAM_Y = 126 + 116 + 12;
 export const PULSE_SPEED = 135;
 export const PULSE_ANGLES = [-75, -50, -25, 0, 25, 50, 75].map(degrees => degrees * Math.PI / 180);
 export const PULSE_DAMAGE = 20;

@@ -220,8 +220,8 @@ export class ArenaScene extends Phaser.Scene {
       }
       sprite.setPosition(pulse.x, pulse.y)
     }
-    this.boss ??= new BossPreview(this, state.boss)
-    this.boss.showAttack(state.attack)
+    this.boss ??= new BossPreview(this, state.boss, !this.arena && import.meta.env.DEV)
+    this.boss.showAttack(state.attack, this.time.now)
     const local = this.ownId && this.players.get(this.ownId)
     if (local) this.boss.warnAboutPellets(this.cameras.main, local.body, state.pulses)
     this.bossHealth.setText(`Boss HP: ${state.bossHp}`)

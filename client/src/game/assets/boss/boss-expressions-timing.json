@@ -1,0 +1,111 @@
+{
+  "canvas": {
+    "width": 240,
+    "height": 90
+  },
+  "layout": "Horizontal strips. Frame zero is at the left.",
+  "anchor": {
+    "x": 0,
+    "y": 0
+  },
+  "placement": "Use the same top-left wall position as the approved static head.",
+  "markers": "Markers label sprite poses for preview and handoff. All times begin at clip start.",
+  "clips": [
+    {
+      "id": "boss-idle",
+      "name": "Idle",
+      "sheet": "boss-idle.png",
+      "frames": 7,
+      "loop": true,
+      "durationsMs": [
+        580,
+        270,
+        90,
+        80,
+        110,
+        360,
+        560
+      ]
+    },
+    {
+      "id": "tell-boss-right",
+      "name": "Slam tell · boss right",
+      "sheet": "tell-boss-right.png",
+      "frames": 5,
+      "loop": false,
+      "durationsMs": [
+        100,
+        100,
+        90,
+        90,
+        240
+      ],
+      "marker": {
+        "name": "slam-ready",
+        "frame": 4,
+        "atMs": 380
+      }
+    },
+    {
+      "id": "tell-both-fists",
+      "name": "Slam tell · both fists",
+      "sheet": "tell-both-fists.png",
+      "frames": 5,
+      "loop": false,
+      "durationsMs": [
+        100,
+        100,
+        90,
+        90,
+        240
+      ],
+      "marker": {
+        "name": "slam-ready",
+        "frame": 4,
+        "atMs": 380
+      }
+    },
+    {
+      "id": "tell-boss-left",
+      "name": "Slam tell · boss left",
+      "sheet": "tell-boss-left.png",
+      "frames": 5,
+      "loop": false,
+      "durationsMs": [
+        100,
+        100,
+        90,
+        90,
+        240
+      ],
+      "marker": {
+        "name": "slam-ready",
+        "frame": 4,
+        "atMs": 380
+      }
+    },
+    {
+      "id": "boss-bite",
+      "name": "Close-range bite",
+      "sheet": "boss-bite.png",
+      "frames": 9,
+      "loop": false,
+      "durationsMs": [
+        120,
+        115,
+        95,
+        95,
+        150,
+        65,
+        140,
+        140,
+        225
+      ],
+      "marker": {
+        "name": "bite-contact",
+        "frame": 5,
+        "atMs": 575
+      }
+    }
+  ]
+}

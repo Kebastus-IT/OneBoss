@@ -165,8 +165,11 @@ export class ArenaRoom extends Room {
     const targets = [...this.players.values()].filter(player => player.active && player.hp > 0);
     if (!targets.length) return;
     // Lock the lane when the warning appears. Walking away changes the outcome.
+    const x = targets[this.nextTarget % targets.length].x;
     const target = {
-      x: targets[this.nextTarget % targets.length].x, y: SLAM_Y,
+      // The boss faces the party, so its right hand is on screen left.
+      hand: x < ARENA.width / 2 ? 'right' : 'left',
+      x, y: SLAM_Y,
       width: SLAM_WIDTH, top: FLOOR.top, bottom: FLOOR.bottom,
     };
     this.nextTarget++;
@@ -364,6 +367,7 @@ export class ArenaRoom extends Room {
         boss: BOSS,
         attack: this.attack && {
           kind: this.attack.kind, phase: this.attack.phase, progress: this.attack.progress,
+          elapsedMs: this.elapsedMs - this.attack.startedAt,
           target: this.attack.target,
         },
         outcome: this.outcome, runId: this.runId });

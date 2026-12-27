@@ -1,5 +1,5 @@
 // Durations use the arena's simulation clock. Each attack supplies its own timing.
-export const SLAM_TIMING = { warning: 300, windup: 820, impact: 220, recovery: 460 };
+export const SLAM_TIMING = { warning: 380, windup: 740, impact: 740, recovery: 380 };
 
 export function startAttack(kind, target, timing, startedAt) {
   return { kind, target, timing, startedAt, phase: 'warning', progress: 0, impacted: false };

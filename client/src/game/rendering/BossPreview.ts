@@ -1,26 +1,33 @@
 import Phaser from 'phaser'
-import faceUrl from '../assets/boss/oneboss_masonry_face_v2.png'
-import idleUrl from '../assets/boss/oneboss_masonry_fist_v2.png'
-import attackUrl from '../assets/boss/oneboss_fist_attack_v2_attack.png'
+import expressions from '../assets/boss/boss-expressions-timing.json'
+import left from '../assets/boss/slam-boss-left.json'
+import right from '../assets/boss/slam-boss-right.json'
 import type { CombatState, Player } from '../network/MatchClient'
 
-const FACE = 'boss-face'
-const IDLE = 'boss-fist-idle'
-const ATTACK = 'boss-fist-attack'
+const sheets = import.meta.glob<string>('../assets/boss/{boss-*,tell-*,slam-boss-*}.png', {
+  eager: true, query: '?url', import: 'default',
+})
+const fists = { left, right }
+const slamDuration = left.frameDurationsMs.reduce((sum, ms) => sum + ms, 0)
+const contactTime = left.contactTimesMs.find(panel => panel.panel === 'impact-cap')!.ms
+const wallY = 126
+type Hand = keyof typeof fists
 type BossAttack = NonNullable<CombatState['attack']>
 
-// The server supplies phase progress. These fractions preserve the original pose holds.
-function slamFrame({ phase, progress }: BossAttack) {
-  if (phase === 'warning') return 0
-  if (phase === 'windup') return progress < 280 / 820 ? 1 : progress < 620 / 820 ? 2 : 3
-  if (phase === 'impact') return 4
-  return progress < 160 / 460 ? 5 : progress < 300 / 460 ? 6 : 7
+// A single clock drives the whole strip, including the longer holds on the eyes.
+function frameAt(durations: number[], elapsed: number, loop = false) {
+  if (loop) elapsed %= durations.reduce((sum, ms) => sum + ms, 0)
+  for (let frame = 0; frame < durations.length; frame++) {
+    if (elapsed < durations[frame]) return frame
+    elapsed -= durations[frame]
+  }
+  return durations.length - 1
 }
 
 export class BossPreview {
-  private face: Phaser.GameObjects.Image
-  private idle: Phaser.GameObjects.Image
-  private attack: Phaser.GameObjects.Sprite
+  private face: Phaser.GameObjects.Sprite
+  private fists: Record<Hand, Phaser.GameObjects.Sprite>
+  private preview: string | null
   private warning: Phaser.GameObjects.Rectangle
   private bossMarker: Phaser.GameObjects.Text
   private slamMarker: Phaser.GameObjects.Text
@@ -28,18 +35,27 @@ export class BossPreview {
   private warningLane: BossAttack['target'] | null = null
 
   static preload(scene: Phaser.Scene) {
-    scene.load.image(FACE, faceUrl)
-    scene.load.image(IDLE, idleUrl)
-    scene.load.spritesheet(ATTACK, attackUrl, { frameWidth: 64, frameHeight: 128 })
+    const { width, height } = expressions.canvas
+    for (const clip of expressions.clips) {
+      scene.load.spritesheet(clip.id, sheets[`../assets/boss/${clip.sheet}`], {
+        frameWidth: width, frameHeight: height,
+      })
+    }
+    for (const [hand, sheet] of Object.entries(fists)) {
+      const key = `slam-boss-${hand}`
+      scene.load.spritesheet(key, sheets[`../assets/boss/${key}.png`], {
+        frameWidth: sheet.frameWidth, frameHeight: sheet.frameHeight, endFrame: sheet.frameCount - 1,
+      })
+    }
   }
 
-  constructor(scene: Phaser.Scene, bounds: CombatState['boss']) {
+  constructor(scene: Phaser.Scene, bounds: CombatState['boss'], allowPreview: boolean) {
+    this.preview = allowPreview ? new URLSearchParams(window.location.search).get('bossPreview') : null
     const center = (bounds.left + bounds.right) / 2
-    this.face = scene.add.image(center, bounds.top, FACE).setOrigin(0.5, 0)
-    this.idle = scene.add.image(bounds.right + 8, bounds.top + 32, IDLE).setOrigin(0.5, 0)
+    this.face = scene.add.sprite(center, bounds.top, 'boss-idle', 0).setOrigin(0.5, 0)
     this.warning = scene.add.rectangle(0, 0, 1, 1, 0xff5733, 0.32)
       .setOrigin(0.5, 0).setStrokeStyle(2, 0xff8b5b).setVisible(false)
-    this.attack = scene.add.sprite(0, 0, ATTACK, 0).setOrigin(0.5, 0).setVisible(false)
+    this.fists = { left: this.createFist(scene, 'left'), right: this.createFist(scene, 'right') }
     this.bossMarker = this.marker(scene, '#ffda83')
     this.slamMarker = this.marker(scene, '#ff9870')
     this.pelletMarker = this.marker(scene, '#ff9870')
@@ -52,21 +68,55 @@ export class BossPreview {
     }).setOrigin(0.5).setScrollFactor(0).setDepth(90).setVisible(false)
   }
 
-  showAttack(attack: CombatState['attack']) {
+  private createFist(scene: Phaser.Scene, hand: Hand) {
+    const { anchor, frameWidth, frameHeight } = fists[hand]
+    return scene.add.sprite(0, 0, `slam-boss-${hand}`, 0)
+      .setOrigin(anchor.x / frameWidth, anchor.y / frameHeight).setVisible(false)
+  }
+
+  private showFace(id: string, elapsed: number, loop = false) {
+    const clip = expressions.clips.find(clip => clip.id === id)!
+    const frame = frameAt(clip.durationsMs, elapsed, loop || clip.loop)
+    if (this.face.texture.key !== id) this.face.setTexture(id, frame)
+    else this.face.setFrame(frame)
+  }
+
+  private showFist(hand: Hand, x: number, y: number, elapsed: number, contact: boolean) {
+    const frame = frameAt(fists[hand].frameDurationsMs, elapsed)
+    // The impact pose starts at 1150ms in the sheet. Match it to the server's 1120ms contact.
+    const pose = contact ? Math.max(23, frame) : Math.min(22, frame)
+    this.fists[hand].setPosition(x, y).setFrame(pose).setVisible(true)
+  }
+
+  showAttack(attack: CombatState['attack'], now: number) {
     const warning = attack?.phase === 'warning' || attack?.phase === 'windup'
     this.warningLane = warning ? attack.target : null
-    this.idle.setVisible(!attack)
-    this.attack.setVisible(!!attack)
     this.warning.setVisible(warning)
-    if (!attack) return
+    this.fists.left.setVisible(false)
+    this.fists.right.setVisible(false)
 
-    const { x, y, width, top, bottom } = attack.target
-    if (this.warning.width !== width || this.warning.height !== bottom - top) {
-      this.warning.setSize(width, bottom - top)
+    if (!attack) {
+      this.showFace(this.preview === 'bite' ? 'boss-bite' : 'boss-idle', now, true)
+      if (this.preview === 'both') {
+        const elapsed = now % slamDuration
+        const contact = elapsed >= contactTime
+        if (!contact) this.showFace('tell-both-fists', elapsed)
+        // Use the two example positions from the exported panel layouts.
+        this.showFist('right', this.face.x - 230, wallY, elapsed, contact)
+        this.showFist('left', this.face.x + 230, wallY, elapsed, contact)
+      }
+      return
     }
-    this.warning.setPosition(x, top)
-    // The fist contacts the floor 118 pixels below the top of the attack frame.
-    this.attack.setPosition(x, y - 118).setFrame(slamFrame(attack))
+
+    const { hand, x, y, width, top, bottom } = attack.target
+    if (warning) {
+      this.showFace(`tell-boss-${hand}`, attack.elapsedMs)
+      this.warning.setSize(width, bottom - top).setPosition(x, top)
+    } else {
+      this.showFace('boss-idle', now)
+    }
+    // The target is the center of the floor slot, 128px below the wall anchor.
+    this.showFist(hand, x, y - 128, attack.elapsedMs, !warning)
   }
 
   // Show the closest offscreen pellet on course to hit the player's feet.

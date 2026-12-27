@@ -2,7 +2,7 @@ import Phaser from 'phaser'
 import expressions from '../assets/boss/boss-expressions-timing.json'
 import left from '../assets/boss/slam-boss-left.json'
 import right from '../assets/boss/slam-boss-right.json'
-import type { CombatState, Player } from '../network/MatchClient'
+import type { CombatState, Player, SlamLane } from '../network/MatchClient'
 import { frameAt } from './animationFrame'
 import { layouts, SlamEffects } from './SlamEffects'
 
@@ -15,18 +15,18 @@ const contactTime = left.contactTimesMs.find(panel => panel.panel === 'impact-ca
 const slot = layouts.left.panels.find(panel => panel.id === 'impact-cap')!.slot
 const impactOffsetY = slot.y + slot.depth / 2
 type Hand = keyof typeof fists
-type Slam = Extract<CombatState['attack'], { kind: 'slam' }>
+type FloorWarning = Pick<SlamLane, 'x' | 'width' | 'top' | 'bottom'>
 
 export class BossPreview {
   private face: Phaser.GameObjects.Sprite
   private fists: Record<Hand, Phaser.GameObjects.Sprite>
   private effects: Record<Hand, SlamEffects>
   private preview: string | null
-  private warning: Phaser.GameObjects.Rectangle
+  private warnings: Phaser.GameObjects.Rectangle[]
   private bossMarker: Phaser.GameObjects.Text
-  private slamMarker: Phaser.GameObjects.Text
+  private slamMarkers: Phaser.GameObjects.Text[]
   private pelletMarker: Phaser.GameObjects.Text
-  private warningLane: Slam['target'] | null = null
+  private warningLanes: SlamLane[] = []
 
   static preload(scene: Phaser.Scene) {
     SlamEffects.preload(scene)
@@ -48,12 +48,12 @@ export class BossPreview {
     this.preview = allowPreview ? new URLSearchParams(window.location.search).get('bossPreview') : null
     const center = (bounds.left + bounds.right) / 2
     this.face = scene.add.sprite(center, bounds.top, 'boss-idle', 0).setOrigin(0.5, 0)
-    this.warning = scene.add.rectangle(0, 0, 1, 1, 0xff5733, 0.32)
-      .setOrigin(0.5, 0).setStrokeStyle(2, 0xff8b5b).setVisible(false)
+    this.warnings = [0, 1].map(() => scene.add.rectangle(0, 0, 1, 1, 0xff5733, 0.32)
+      .setOrigin(0.5, 0).setStrokeStyle(2, 0xff8b5b).setVisible(false))
     this.fists = { left: this.createFist(scene, 'left'), right: this.createFist(scene, 'right') }
     this.effects = { left: new SlamEffects(scene, 'left'), right: new SlamEffects(scene, 'right') }
     this.bossMarker = this.marker(scene, '#ffda83')
-    this.slamMarker = this.marker(scene, '#ff9870')
+    this.slamMarkers = this.warnings.map(() => this.marker(scene, '#ff9870'))
     this.pelletMarker = this.marker(scene, '#ff9870')
   }
 
@@ -87,10 +87,14 @@ export class BossPreview {
     this.fists[hand].setPosition(x, y).setFrame(pose).setVisible(true)
   }
 
+  private showWarning(index: number, { x, width, top, bottom }: FloorWarning) {
+    this.warnings[index].setSize(width, bottom - top).setPosition(x, top).setVisible(true)
+  }
+
   showAttack(attack: CombatState['attack'], now: number) {
     const warning = attack?.phase === 'warning' || attack?.phase === 'windup'
-    this.warningLane = warning && attack.kind === 'slam' ? attack.target : null
-    this.warning.setVisible(warning)
+    this.warningLanes = warning && attack.kind === 'slam' ? attack.target : []
+    for (const rectangle of this.warnings) rectangle.setVisible(false)
     this.fists.left.setVisible(false)
     this.fists.right.setVisible(false)
     this.effects.left.hide()
@@ -110,20 +114,22 @@ export class BossPreview {
       return
     }
 
-    const { x, width, top, bottom } = attack.target
-    if (warning) this.warning.setSize(width, bottom - top).setPosition(x, top)
-
     // The floor warning appears before the exported animation begins.
     const elapsed = attack.elapsedMs - attack.leadMs
     if (attack.kind === 'bite') {
+      if (warning) this.showWarning(0, attack.target)
       this.showFace('boss-bite', Math.max(0, elapsed))
       return
     }
 
-    const { hand, y } = attack.target
-    if (warning && elapsed >= 0) this.showFace(`tell-boss-${hand}`, elapsed)
+    const lanes = attack.target
+    const tell = lanes.length === 2 ? 'tell-both-fists' : `tell-boss-${lanes[0].hand}`
+    if (warning && elapsed >= 0) this.showFace(tell, elapsed)
     else this.showFace('boss-idle', now)
-    this.showFist(hand, x, y - impactOffsetY, elapsed, !warning)
+    lanes.forEach((lane, index) => {
+      if (warning) this.showWarning(index, lane)
+      this.showFist(lane.hand, lane.x, lane.y - impactOffsetY, elapsed, !warning)
+    })
   }
 
   // Show the closest offscreen pellet on course to hit the player's feet.
@@ -160,12 +166,13 @@ export class BossPreview {
     }
 
     // The floor warning remains visible even when the fist is above the camera.
-    const slam = this.warningLane
-    this.slamMarker.setVisible(false)
-    if (!slam) return
-    const laneX = slam.x - camera.scrollX
-    if (slam.y < camera.scrollY && laneX >= 0 && laneX <= camera.width) {
-      this.slamMarker.setText('SLAM ↑').setPosition(Phaser.Math.Clamp(laneX, 32, camera.width - 32), 40).setVisible(true)
-    }
+    for (const marker of this.slamMarkers) marker.setVisible(false)
+    this.warningLanes.forEach((lane, index) => {
+      const laneX = lane.x - camera.scrollX
+      if (lane.y < camera.scrollY && laneX >= 0 && laneX <= camera.width) {
+        this.slamMarkers[index].setText('SLAM ↑')
+          .setPosition(Phaser.Math.Clamp(laneX, 32, camera.width - 32), 40).setVisible(true)
+      }
+    })
   }
 }

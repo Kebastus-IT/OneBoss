@@ -4,7 +4,7 @@ import { startAttack, advanceAttack, SLAM_TIMING, BITE_TIMING } from '../rules/b
 import { BOSS_MAX_HP, HERO_STATS, hitsBoss, swordHitsBoss,
   ARENA, FLOOR, BOSS, weaponGrip, outsideArena, ARROW_VOLLEY, SHIELD, damagePlayer, GROVE, healInGrove, SLAM_FIRST_MS, SLAM_INTERVAL_MS,
   BITE_ZONE, BITE_DAMAGE, BITE_COOLDOWN_MS, inBiteZone,
-  SLAM_WIDTH, SLAM_Y, SLAM_DAMAGE, PULSE_ANGLES,
+  slamLanes, SLAM_DAMAGE, PULSE_ANGLES,
   PULSE_SPEED, PULSE_DAMAGE, hitsPlayer, SWING_CONTACT_MS, SWING_DURATION_MS } from '../rules/combat.js';
 
 const COUNTDOWN_MS = 3000;
@@ -27,7 +27,7 @@ export class ArenaRoom extends Room {
   nextSlamAt = SLAM_FIRST_MS;
   nextBiteAt = 0;
   attack = null;
-  nextTarget = 0;
+  slamCount = 0;
   outcome = 'playing';
   runId = 0;
 
@@ -45,7 +45,7 @@ export class ArenaRoom extends Room {
     this.elapsedMs = 0;
     this.nextSlamAt = SLAM_FIRST_MS;
     this.nextBiteAt = 0;
-    this.nextTarget = 0;
+    this.slamCount = 0;
     this.attack = null;
     let index = 0;
     for (const [id, player] of this.players) {
@@ -187,29 +187,25 @@ export class ArenaRoom extends Room {
   startSlam() {
     const targets = [...this.players.values()].filter(player => player.active && player.hp > 0);
     if (!targets.length) return;
-    // Lock the lane when the warning appears. Walking away changes the outcome.
-    const x = targets[this.nextTarget % targets.length].x;
-    const target = {
-      // The boss faces the party, so its right hand is on screen left.
-      hand: x < ARENA.width / 2 ? 'right' : 'left',
-      x, y: SLAM_Y,
-      width: SLAM_WIDTH, top: FLOOR.top, bottom: FLOOR.bottom,
-    };
-    this.nextTarget++;
+    // Lock both positions now, even if a target moves or disconnects during the warning.
+    const lanes = slamLanes(targets, this.slamCount);
+    this.slamCount++;
     // A bite can delay a slam. Start its full warning when the boss is free.
-    this.attack = startAttack('slam', target, SLAM_TIMING, this.elapsedMs);
+    this.attack = startAttack('slam', lanes, SLAM_TIMING, this.elapsedMs);
     this.nextSlamAt = this.elapsedMs + SLAM_INTERVAL_MS;
   }
 
-  impactSlam(target) {
+  impactSlam(lanes) {
     for (const player of this.players.values()) {
-      if (Math.abs(player.x - target.x) <= target.width / 2) {
+      if (lanes.some(lane => Math.abs(player.x - lane.x) <= lane.width / 2)) {
         damagePlayer(player, SLAM_DAMAGE, this.elapsedMs);
       }
     }
-    for (const angle of PULSE_ANGLES) {
-      const id = String(this.nextPulseId++);
-      this.pulses.set(id, { id, x: target.x, y: target.y, dx: Math.sin(angle), dy: Math.cos(angle) });
+    for (const lane of lanes) {
+      for (const angle of PULSE_ANGLES) {
+        const id = String(this.nextPulseId++);
+        this.pulses.set(id, { id, x: lane.x, y: lane.y, dx: Math.sin(angle), dy: Math.cos(angle) });
+      }
     }
   }
 

@@ -123,9 +123,30 @@ export function inBiteZone(player) {
 // Slam timing uses the same clock as the room simulation, in milliseconds.
 export const SLAM_FIRST_MS = 2500;
 export const SLAM_INTERVAL_MS = 5000;
+const DOUBLE_SLAM_EVERY = 3;
 // The fist's 110px contact slot is 116px below the wall anchor and 24px deep.
 export const SLAM_WIDTH = 110;
 export const SLAM_Y = 126 + 116 + 12;
+function slamLane(x, hand) {
+  return { hand, x, y: SLAM_Y, width: SLAM_WIDTH, top: FLOOR.top, bottom: FLOOR.bottom };
+}
+
+export function slamLanes(players, slamCount) {
+  const index = slamCount % players.length;
+  const x = players[index].x;
+  // The boss faces the party, so its right hand appears on screen left.
+  const onLeft = x < ARENA.width / 2;
+  if ((slamCount + 1) % DOUBLE_SLAM_EVERY !== 0) {
+    return [slamLane(x, onLeft ? 'right' : 'left')];
+  }
+
+  // Check the next players in rotation. Keep the two lanes clear of each other.
+  const others = [...players.slice(index + 1), ...players.slice(0, index)];
+  const partner = others.find(player => Math.abs(player.x - x) > SLAM_WIDTH);
+  const otherX = partner?.x ?? ARENA.width * (onLeft ? 0.75 : 0.25);
+  return [slamLane(Math.min(x, otherX), 'right'), slamLane(Math.max(x, otherX), 'left')];
+}
+
 export const PULSE_SPEED = 135;
 export const PULSE_ANGLES = [-75, -50, -25, 0, 25, 50, 75].map(degrees => degrees * Math.PI / 180);
 export const PULSE_DAMAGE = 20;

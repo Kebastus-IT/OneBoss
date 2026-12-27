@@ -25,13 +25,14 @@ export type Player = {
 type MovingObject = { id: string, x: number, y: number, dx: number, dy: number }
 export type Projectile = MovingObject & { kind: 'arrow' | 'pollen' }
 type AttackZone = { x: number, width: number, top: number, bottom: number }
+export type SlamLane = AttackZone & { hand: 'left' | 'right', y: number }
 type BossAttack = {
   phase: 'warning' | 'windup' | 'impact' | 'recovery'
   progress: number
   elapsedMs: number
   leadMs: number
 } & (
-  | { kind: 'slam', target: AttackZone & { hand: 'left' | 'right', y: number } }
+  | { kind: 'slam', target: SlamLane[] }
   | { kind: 'bite', target: AttackZone }
 )
 

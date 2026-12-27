@@ -1,11 +1,10 @@
 ﻿import { matchMaker, Room } from '@colyseus/core';
 import { readArenaTicket } from '../roomTicket.js';
-import { BOSS_MAX_HP, SHOT_DAMAGE, SHOT_SPEED, SHOT_COOLDOWN_MS, hitsBoss,
+import { BOSS_MAX_HP, HERO_STATS, hitsBoss, swordHitsBoss,
   ARENA, FLOOR, BOSS, weaponGrip, outsideArena, SLAM_FIRST_MS, SLAM_INTERVAL_MS, SLAM_IMPACT_MS,
   SLAM_DURATION_MS, SLAM_WIDTH, SLAM_Y, SLAM_DAMAGE, PULSE_ANGLES,
-  PULSE_SPEED, PULSE_DAMAGE, PLAYER_MAX_HP, hitsPlayer } from '../rules/combat.js';
+  PULSE_SPEED, PULSE_DAMAGE, hitsPlayer, SWING_CONTACT_MS, SWING_DURATION_MS } from '../rules/combat.js';
 
-const SPEED = 80;
 const COUNTDOWN_MS = 3000;
 const LOAD_TIMEOUT_MS = 60_000;
 const RETURN_TIMEOUT_MS = 30_000;
@@ -14,8 +13,8 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 export class ArenaRoom extends Room {
   maxClients = 6;
   players = new Map();
-  arrows = new Map();
-  nextArrowId = 0;
+  projectiles = new Map();
+  nextProjectileId = 0;
   bossHp = BOSS_MAX_HP;
   pulses = new Map();
   nextPulseId = 0;
@@ -38,7 +37,7 @@ export class ArenaRoom extends Room {
     this.runId++;
     this.outcome = 'playing';
     this.bossHp = BOSS_MAX_HP;
-    this.arrows.clear();
+    this.projectiles.clear();
     this.pulses.clear();
     this.elapsedMs = 0;
     this.nextSlamAt = SLAM_FIRST_MS;
@@ -47,14 +46,52 @@ export class ArenaRoom extends Room {
     this.slamImpacted = false;
     let index = 0;
     for (const [id, player] of this.players) {
-      Object.assign(player, this.newPlayer(index++));
+      Object.assign(player, this.newPlayer(index++, player.hero));
       player.active = id === requesterId;
     }
   }
 
-  newPlayer(index) {
-    return { x: ARENA.width / 2 + (index - 2) * 32, y: 184, hitUntil: 0,
-      moveX: 0, moveY: 0, aimX: 0, aimY: -1, moving: false, facing: 'right', hp: PLAYER_MAX_HP, active: true, lastInput: Date.now(), lastShot: 0 };
+  newPlayer(index, hero) {
+    const { maxHp, speed } = HERO_STATS[hero];
+    return {
+      hero, maxHp, hp: maxHp, speed, active: true,
+      x: ARENA.width / 2 + (index - 2) * 32, y: 184,
+      moveX: 0, moveY: 0, aimX: 0, aimY: -1, moving: false, facing: 'right',
+      hitUntil: 0, lastInput: Date.now(), nextAttackAt: 0, swing: null,
+    };
+  }
+
+  basicAttack(player, dx, dy) {
+    const stats = HERO_STATS[player.hero];
+    if (this.elapsedMs < player.nextAttackAt) return;
+    player.nextAttackAt = this.elapsedMs + stats.cooldownMs;
+    if (stats.attack === 'sword') {
+      player.swing = { angle: Math.atan2(dy, dx), startedAt: this.elapsedMs, contacted: false };
+      return;
+    }
+
+    const id = String(this.nextProjectileId++);
+    this.projectiles.set(id, {
+      id, kind: stats.attack, ...weaponGrip(player), dx, dy, speed: stats.projectileSpeed, damage: stats.damage,
+    });
+  }
+
+  updateSwing(player) {
+    const swing = player.swing;
+    if (!swing) return;
+    const elapsed = this.elapsedMs - swing.startedAt;
+    if (!player.active || player.hp <= 0 || elapsed >= SWING_DURATION_MS) {
+      player.swing = null;
+      return;
+    }
+    if (swing.contacted || elapsed < SWING_CONTACT_MS) return;
+
+    // Use the warrior's position at contact, with the direction locked at wind-up.
+    swing.contacted = true;
+    const { damage, reach, halfAngle } = HERO_STATS.warrior;
+    if (swordHitsBoss(weaponGrip(player), swing.angle, reach, halfAngle)) {
+      this.bossHp = Math.max(0, this.bossHp - damage);
+    }
   }
 
   startSlam() {
@@ -85,12 +122,13 @@ export class ArenaRoom extends Room {
 
   finishRun(outcome) {
     this.outcome = outcome;
-    this.arrows.clear();
+    this.projectiles.clear();
     this.pulses.clear();
     this.slamStartedAt = null;
     for (const player of this.players.values()) {
       player.moveX = player.moveY = 0;
       player.moving = false;
+      player.swing = null;
     }
 
     if (this.lobbyId) this.returnToLobby(outcome);
@@ -134,11 +172,8 @@ export class ArenaRoom extends Room {
       const x = clamp(aim.x, -1, 1);
       const y = clamp(aim.y, -1, 1);
       const length = Math.hypot(x, y);
-      const now = Date.now();
-      if (length === 0 || now - player.lastShot < SHOT_COOLDOWN_MS) return;
-      player.lastShot = now;
-      const id = String(this.nextArrowId++);
-      this.arrows.set(id, { id, ...weaponGrip(player), dx: x / length, dy: y / length });
+      if (length === 0) return;
+      this.basicAttack(player, x / length, y / length);
     });
     this.onMessage('input', (client, input) => {
       const player = this.players.get(client.sessionId);
@@ -178,26 +213,27 @@ export class ArenaRoom extends Room {
         for (const player of this.players.values()) {
           // Stop if a browser loses focus or stops sending input.
           if (Date.now() - player.lastInput > 500) player.moveX = player.moveY = 0;
-          const x = clamp(player.x + player.moveX * SPEED * seconds, FLOOR.left, FLOOR.right);
-          const y = clamp(player.y + player.moveY * SPEED * seconds, FLOOR.top, FLOOR.bottom);
+          const x = clamp(player.x + player.moveX * player.speed * seconds, FLOOR.left, FLOOR.right);
+          const y = clamp(player.y + player.moveY * player.speed * seconds, FLOOR.top, FLOOR.bottom);
           player.moving = x !== player.x || y !== player.y;
           player.x = x;
           player.y = y;
+          this.updateSwing(player);
         }
         if (this.slamStartedAt !== null && !this.slamImpacted && this.elapsedMs - this.slamStartedAt >= SLAM_IMPACT_MS) {
           this.impactSlam();
         }
-        for (const [id, arrow] of this.arrows) {
-          const nextX = arrow.x + arrow.dx * SHOT_SPEED * seconds;
-          const nextY = arrow.y + arrow.dy * SHOT_SPEED * seconds;
-          if (hitsBoss(arrow.x, arrow.y, nextX, nextY)) {
-            this.bossHp = Math.max(0, this.bossHp - SHOT_DAMAGE);
-            this.arrows.delete(id);
+        for (const [id, shot] of this.projectiles) {
+          const nextX = shot.x + shot.dx * shot.speed * seconds;
+          const nextY = shot.y + shot.dy * shot.speed * seconds;
+          if (hitsBoss(shot.x, shot.y, nextX, nextY)) {
+            this.bossHp = Math.max(0, this.bossHp - shot.damage);
+            this.projectiles.delete(id);
           } else if (outsideArena(nextX, nextY)) {
-            this.arrows.delete(id);
+            this.projectiles.delete(id);
           } else {
-            arrow.x = nextX;
-            arrow.y = nextY;
+            shot.x = nextX;
+            shot.y = nextY;
           }
         }
         for (const [id, pulse] of this.pulses) {
@@ -225,9 +261,11 @@ export class ArenaRoom extends Room {
       }
       const currentSlam = this.slamStartedAt === null ? null : this.elapsedMs - this.slamStartedAt;
       this.broadcast('players', Array.from(this.players, ([id, p]) => ({ id, username: p.username, hero: p.hero,
-        x: p.x, y: p.y, facing: p.facing, moving: p.moving, hp: p.hp, active: p.active,
-        grip: weaponGrip(p), aimX: p.aimX, aimY: p.aimY })));
-      this.broadcast('combat', { arrows: Array.from(this.arrows.values()), bossHp: this.bossHp,
+        x: p.x, y: p.y, facing: p.facing, moving: p.moving, hp: p.hp, maxHp: p.maxHp, active: p.active,
+        grip: weaponGrip(p), aimX: p.aimX, aimY: p.aimY,
+        swing: p.swing && { angle: p.swing.angle, reach: HERO_STATS.warrior.reach, elapsed: this.elapsedMs - p.swing.startedAt },
+      })));
+      this.broadcast('combat', { projectiles: Array.from(this.projectiles.values()), bossHp: this.bossHp,
         pulses: Array.from(this.pulses.values()),
         countdown: this.countdownMs === null ? null : Math.ceil(this.countdownMs / 1000),
         boss: BOSS,
@@ -272,10 +310,9 @@ export class ArenaRoom extends Room {
         break;
       }
     }
-    player ??= this.newPlayer(this.players.size);
+    player ??= this.newPlayer(this.players.size, client.auth.hero);
     player.userId = client.auth.id;
     player.username = client.auth.username;
-    player.hero = client.auth.hero;
     player.active = this.outcome === 'playing';
     this.players.set(client.sessionId, player);
 
@@ -294,6 +331,7 @@ export class ArenaRoom extends Room {
     }
 
     player.active = false;
+    player.swing = null;
     player.moving = false;
     player.moveX = player.moveY = 0;
     if (this.countdownMs > 0) this.countdownMs = null;

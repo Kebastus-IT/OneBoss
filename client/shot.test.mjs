@@ -11,8 +11,8 @@ function watchArena(room) {
     view.players = players
   })
   room.onMessage('combat', combat => {
-    view.firstArrow ??= combat.arrows[0]
-    if (combat.arrows.some(arrow => arrow.x > 400)) view.crossedOldBoundary = true
+    view.firstArrow ??= combat.projectiles.find(shot => shot.kind === 'arrow')
+    if (combat.projectiles.some(arrow => arrow.x > 400)) view.crossedOldBoundary = true
     view.boss = combat.boss
     view.bossHp = combat.bossHp
   })

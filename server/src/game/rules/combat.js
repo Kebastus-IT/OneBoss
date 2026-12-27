@@ -1,7 +1,14 @@
 ﻿export const BOSS_MAX_HP = 100;
-export const SHOT_DAMAGE = 10;
-export const SHOT_SPEED = 220;
-export const SHOT_COOLDOWN_MS = 350;
+// Each health pip is 40 HP and each speed pip is 25 world pixels per second.
+export const HERO_STATS = {
+  archer: { maxHp: 80, speed: 100, attack: 'arrow', damage: 10, cooldownMs: 350, projectileSpeed: 220 },
+  warrior: { maxHp: 200, speed: 50, attack: 'sword', damage: 25, cooldownMs: 600, reach: 44, halfAngle: 50 * Math.PI / 180 },
+  druid: { maxHp: 120, speed: 75, attack: 'pollen', damage: 8, cooldownMs: 550, projectileSpeed: 135 },
+};
+// The six sword poses total 490 ms. Contact starts on the fourth pose.
+export const SWING_CONTACT_MS = 250;
+export const SWING_DURATION_MS = 490;
+
 // World coordinates for the native sealed-arena.png. The floor begins below the wall.
 export const ARENA = { width: 896, height: 448 };
 export const FLOOR = { left: 80, right: 816, top: 136, bottom: 420 };
@@ -45,6 +52,27 @@ export function hitsBoss(x1, y1, x2, y2) {
   return true;
 }
 
+// Check the nearest point, the corners and the edges of the swing against the boss.
+export function swordHitsBoss(grip, angle, reach, halfAngle) {
+  const nearestX = Math.max(BOSS.left, Math.min(grip.x, BOSS.right));
+  const nearestY = Math.max(BOSS.top, Math.min(grip.y, BOSS.bottom));
+  const points = [
+    [nearestX, nearestY], [BOSS.left, BOSS.top], [BOSS.right, BOSS.top],
+    [BOSS.left, BOSS.bottom], [BOSS.right, BOSS.bottom],
+  ];
+  for (const [x, y] of points) {
+    const dx = x - grip.x;
+    const dy = y - grip.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance > reach) continue;
+    if (dx * Math.cos(angle) + dy * Math.sin(angle) >= distance * Math.cos(halfAngle)) return true;
+  }
+  for (const edge of [angle - halfAngle, angle + halfAngle]) {
+    if (hitsBoss(grip.x, grip.y, grip.x + reach * Math.cos(edge), grip.y + reach * Math.sin(edge))) return true;
+  }
+  return false;
+}
+
 // Slam timing uses the same clock as the room simulation, in milliseconds.
 export const SLAM_FIRST_MS = 2500;
 export const SLAM_INTERVAL_MS = 5000;
@@ -56,7 +84,6 @@ export const PULSE_SPEED = 135;
 export const PULSE_ANGLES = [-75, -50, -25, 0, 25, 50, 75].map(degrees => degrees * Math.PI / 180);
 export const PULSE_DAMAGE = 20;
 export const SLAM_DAMAGE = 20;
-export const PLAYER_MAX_HP = 100;
 export const PULSE_HIT_RADIUS = 9; // projectile radius plus the player's small foot area
 
 export function hitsPlayer(x1, y1, x2, y2, playerX, playerY) {

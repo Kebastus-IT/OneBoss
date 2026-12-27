@@ -11,16 +11,19 @@ export type Player = {
   facing: 'left' | 'right'
   moving: boolean
   hp: number
+  maxHp: number
   active: boolean
   grip: { x: number, y: number }
+  swing: { angle: number, reach: number, elapsed: number } | null
   aimX: number
   aimY: number
 }
-export type Arrow = { id: string, x: number, y: number, dx: number, dy: number }
+type MovingObject = { id: string, x: number, y: number, dx: number, dy: number }
+export type Projectile = MovingObject & { kind: 'arrow' | 'pollen' }
 export type CombatState = {
   countdown: number | null
-  arrows: Arrow[]
-  pulses: Arrow[]
+  projectiles: Projectile[]
+  pulses: MovingObject[]
   bossHp: number
   boss: { left: number, right: number, top: number, bottom: number }
   slam: { x: number, y: number, width: number, top: number, bottom: number, elapsed: number, impactMs: number } | null

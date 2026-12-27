@@ -5,6 +5,8 @@ import pulse0Url from '../assets/projectiles/pulse-0.png'
 import pulse1Url from '../assets/projectiles/pulse-1.png'
 import { preloadHeroes, createWalkAnimations, updateHero } from '../rendering/HeroSprite'
 import { aimWeapon, createWeapon, preloadWeapons } from '../rendering/WeaponSprite'
+import { SwordSwing } from '../rendering/SwordSwing'
+import { drawPollen } from '../rendering/Pollen'
 import { GameInput } from '../input/GameInput'
 import { BossPreview } from '../rendering/BossPreview'
 import { MatchClient, type ArenaEntry, type Player, type CombatState } from '../network/MatchClient'
@@ -18,8 +20,12 @@ const textures = {
 export class ArenaScene extends Phaser.Scene {
   private controls!: GameInput
   private match!: MatchClient
-  private players = new Map<string, { body: Phaser.GameObjects.Sprite, weapon: Phaser.GameObjects.Image }>()
-  private arrows = new Map<string, Phaser.GameObjects.Image>()
+  private players = new Map<string, {
+    body: Phaser.GameObjects.Sprite
+    weapon: Phaser.GameObjects.Image
+    swing?: SwordSwing
+  }>()
+  private projectiles = new Map<string, Phaser.GameObjects.Image | Phaser.GameObjects.Graphics>()
   private pulses = new Map<string, Phaser.GameObjects.Image>()
   private boss?: BossPreview
   private localHp = 100
@@ -50,11 +56,12 @@ export class ArenaScene extends Phaser.Scene {
     this.load.image(textures.pulse[1], pulse1Url)
     preloadHeroes(this)
     preloadWeapons(this)
+    SwordSwing.preload(this)
   }
 
   create() {
     this.players.clear()
-    this.arrows.clear()
+    this.projectiles.clear()
     this.pulses.clear()
     this.localHp = 100
     this.localActive = true
@@ -129,6 +136,7 @@ export class ArenaScene extends Phaser.Scene {
       if (!present.has(id)) {
         hero.body.destroy()
         hero.weapon.destroy()
+        hero.swing?.destroy()
         this.players.delete(id)
       }
     }
@@ -138,12 +146,14 @@ export class ArenaScene extends Phaser.Scene {
         // The exports anchor every pose at the bottom center of the 32px frame.
         const body = this.add.sprite(player.x, player.y, 'archer-idle-right').setOrigin(0.5, 1).setDepth(2)
         hero = { body, weapon: createWeapon(this, player.hero) }
+        if (player.hero === 'warrior') hero.swing = new SwordSwing(this)
         this.players.set(player.id, hero)
         // Keep extra room above the hero for attacks coming from the wall.
         if (player.id === ownId) this.cameras.main.startFollow(body, true, 1, 1, 0, 40)
       }
       updateHero(hero.body, player)
-      hero.weapon.setPosition(player.grip.x, player.grip.y).setVisible(player.active).setAlpha(hero.body.alpha)
+      hero.swing?.sync(player, this.time.now)
+      hero.weapon.setPosition(player.grip.x, player.grip.y).setVisible(player.active && !player.swing).setAlpha(hero.body.alpha)
       if (player.id !== ownId) aimWeapon(hero.weapon, player.aimX, player.aimY)
       if (player.id === ownId) {
         this.localHp = player.hp
@@ -152,7 +162,7 @@ export class ArenaScene extends Phaser.Scene {
       }
     }
     const name = localPlayer?.username ? `${localPlayer.username} | ` : ''
-    this.status.setText(`${name}HP: ${this.localHp} | players: ${players.length} | ping: ${this.pingMs === undefined ? "--" : `${this.pingMs} ms`}`)
+    this.status.setText(`${name}HP: ${this.localHp}/${localPlayer?.maxHp ?? "--"} | players: ${players.length} | ping: ${this.pingMs === undefined ? "--" : `${this.pingMs} ms`}`)
   }
 
   private fire(pointer: Phaser.Input.Pointer) {
@@ -169,22 +179,7 @@ export class ArenaScene extends Phaser.Scene {
     this.runId = state.runId
     this.updateMenu()
     if (!this.localActive) return
-    const present = new Set(state.arrows.map(arrow => arrow.id))
-    for (const [id, sprite] of this.arrows) {
-      if (!present.has(id)) {
-        sprite.destroy()
-        this.arrows.delete(id)
-      }
-    }
-    for (const arrow of state.arrows) {
-      let sprite = this.arrows.get(arrow.id)
-      if (!sprite) {
-        sprite = this.add.image(arrow.x, arrow.y, textures.arrow).setDisplaySize(5, 16)
-        this.arrows.set(arrow.id, sprite)
-      }
-      // The exported arrow points up, so add 90 degrees to the vector angle.
-      sprite.setPosition(arrow.x, arrow.y).setRotation(Math.atan2(arrow.dy, arrow.dx) + Math.PI / 2)
-    }
+    this.renderAttacks(state)
     const pulseIds = new Set(state.pulses.map(pulse => pulse.id))
     for (const [id, sprite] of this.pulses) {
       if (!pulseIds.has(id)) {
@@ -207,6 +202,27 @@ export class ArenaScene extends Phaser.Scene {
     this.bossHealth.setText(`Boss HP: ${state.bossHp}`)
   }
 
+  private renderAttacks(state: CombatState) {
+    const present = new Set(state.projectiles.map(shot => shot.id))
+    for (const [id, sprite] of this.projectiles) {
+      if (!present.has(id)) {
+        sprite.destroy()
+        this.projectiles.delete(id)
+      }
+    }
+    for (const shot of state.projectiles) {
+      let sprite = this.projectiles.get(shot.id)
+      if (!sprite) {
+        sprite = shot.kind === 'arrow'
+          ? this.add.image(shot.x, shot.y, textures.arrow).setDisplaySize(5, 16)
+          : this.add.graphics()
+        this.projectiles.set(shot.id, sprite.setDepth(4))
+      }
+      sprite.setPosition(shot.x, shot.y)
+      if (shot.kind === 'arrow') sprite.setRotation(Math.atan2(shot.dy, shot.dx) + Math.PI / 2)
+    }
+  }
+
   private updateMenu() {
     if (this.countdown !== 0) {
       const message = this.countdown === null ? 'Waiting for party...' : String(this.countdown)
@@ -223,6 +239,10 @@ export class ArenaScene extends Phaser.Scene {
 
   update(time: number) {
     this.boss?.updateMarkers(this.cameras.main)
+    for (const hero of this.players.values()) hero.swing?.update(this.time.now)
+    for (const shot of this.projectiles.values()) {
+      if (shot instanceof Phaser.GameObjects.Graphics) drawPollen(shot, time)
+    }
     if (this.localActive) {
       const pulseTexture = textures.pulse[Math.floor(time / 250) % 2]
       for (const pulse of this.pulses.values()) pulse.setTexture(pulseTexture)

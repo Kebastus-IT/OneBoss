@@ -12,7 +12,7 @@ import '../components/lobby/LobbyKit.css'
 import '../components/lobby/LobbyList.css'
 import '../components/room/Room.css'
 import './LobbyScreen.css'
-import GameScreen from './GameScreen.jsx'
+import GameScreen, { GameResult } from './GameScreen.jsx'
 
 // How long LINK COPIED and NEW LINK READY stay on screen
 const NOTICE_MS = 3000
@@ -128,6 +128,11 @@ export default function RoomScreen() {
 
   if (live && lobby.status === 'fighting' && arena && arena.arenaId === lobby.arenaId) {
     return <GameScreen arena={arena} onLeave={() => setArena(null)} />
+  }
+
+  // The lobby closes the arena as soon as the fight ends. Keep its result until dismissed.
+  if (live && arena && lobby.status === 'waiting' && ['victory', 'defeat'].includes(lobby.lastOutcome)) {
+    return <GameResult outcome={lobby.lastOutcome} onLeave={() => setArena(null)} />
   }
 
   if (!images) return <main className="lobby" style={{ '--s': scale }} />

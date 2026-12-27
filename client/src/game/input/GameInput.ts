@@ -2,11 +2,15 @@
 
 export class GameInput {
   private abilityKey: Phaser.Input.Keyboard.Key
+  private previous: Phaser.Input.Keyboard.Key
+  private next: Phaser.Input.Keyboard.Key
   private keys: { W: Phaser.Input.Keyboard.Key, A: Phaser.Input.Keyboard.Key, S: Phaser.Input.Keyboard.Key, D: Phaser.Input.Keyboard.Key }
 
   constructor(private scene: Phaser.Scene) {
     this.keys = scene.input.keyboard!.addKeys('W,A,S,D') as typeof this.keys
     this.abilityKey = scene.input.keyboard!.addKey('Q')
+    this.previous = scene.input.keyboard!.addKey('LEFT')
+    this.next = scene.input.keyboard!.addKey('RIGHT')
   }
 
   movement() {
@@ -22,6 +26,12 @@ export class GameInput {
 
   abilityPressed() {
     return Phaser.Input.Keyboard.JustDown(this.abilityKey)
+  }
+
+  spectateDirection() {
+    const previous = Phaser.Input.Keyboard.JustDown(this.previous)
+    const next = Phaser.Input.Keyboard.JustDown(this.next)
+    return Number(next) - Number(previous)
   }
 
   cursorWorld() {

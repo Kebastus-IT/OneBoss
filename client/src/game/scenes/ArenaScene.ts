@@ -10,7 +10,7 @@ import { drawPollen } from '../rendering/Pollen'
 import { GameInput } from '../input/GameInput'
 import { BossPreview } from '../rendering/BossPreview'
 import { CombatMeters } from '../rendering/CombatMeters'
-import { MatchClient, type ArenaEntry, type Player, type CombatState } from '../network/MatchClient'
+import { MatchClient, type ArenaEntry, type ArenaResult, type Player, type CombatState } from '../network/MatchClient'
 
 const textures = {
   room: 'room',
@@ -25,6 +25,9 @@ export class ArenaScene extends Phaser.Scene {
     body: Phaser.GameObjects.Sprite
     weapon: Phaser.GameObjects.Image
     damage: Phaser.GameObjects.Text
+    heal: Phaser.GameObjects.Text
+    label: Phaser.GameObjects.Text
+    alive: boolean
     swing?: SwordSwing
   }>()
   private projectiles = new Map<string, Phaser.GameObjects.Image | Phaser.GameObjects.Graphics>()
@@ -43,13 +46,20 @@ export class ArenaScene extends Phaser.Scene {
   private runId = 0
   private halo!: Phaser.GameObjects.Ellipse
   private status!: Phaser.GameObjects.Text
+  private spectating!: Phaser.GameObjects.Text
+  private followedId?: string
   private ownId?: string
   private lastSend = 0
   private lastPing = 0
   private pingMs?: number
   private stopped = false
+  private stoppedForMenu = false
 
-  constructor(private readonly arena?: ArenaEntry) {
+  constructor(
+    private readonly arena: ArenaEntry | undefined,
+    private readonly isMenuOpen: () => boolean,
+    private readonly onResult: (result: ArenaResult | null) => void,
+  ) {
     super('arena')
   }
 
@@ -77,7 +87,9 @@ export class ArenaScene extends Phaser.Scene {
     this.countdown = null
     this.runId = 0
     this.ownId = undefined
+    this.followedId = undefined
     this.stopped = false
+    this.stoppedForMenu = false
     this.lastPing = 0
     this.pingMs = undefined
     createWalkAnimations(this)
@@ -88,6 +100,10 @@ export class ArenaScene extends Phaser.Scene {
     this.status = this.add.text(4, 215, 'Connecting...', {
       fontFamily: 'monospace', fontSize: '8px', color: '#ffffff', backgroundColor: '#202028',
     }).setScrollFactor(0).setDepth(100)
+    this.spectating = this.add.text(200, 6, '', {
+      fontFamily: 'monospace', fontSize: '10px', color: '#ffdc7c', backgroundColor: '#202028',
+      padding: { x: 4, y: 2 },
+    }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(100).setVisible(false)
     this.meters = new CombatMeters(this)
     this.result = this.add.text(200, 95, '', {
       fontFamily: 'monospace', fontSize: '18px', color: '#ffffff', backgroundColor: '#202028',
@@ -97,7 +113,7 @@ export class ArenaScene extends Phaser.Scene {
     }).setOrigin(0.5).setScrollFactor(0).setDepth(100).setVisible(false).setInteractive({ useHandCursor: true })
     this.retryButton.on('pointerdown', (_pointer: Phaser.Input.Pointer, _x: number, _y: number, event: Phaser.Types.Input.EventData) => {
       event.stopPropagation()
-      if (this.outcome !== 'playing' || !this.localActive) this.match.retry(this.runId)
+      if (!this.isMenuOpen() && !this.localActive && this.outcome === 'playing') this.match.retry(this.runId)
     })
     this.controls = new GameInput(this)
     this.match = new MatchClient(this.arena)
@@ -138,20 +154,26 @@ export class ArenaScene extends Phaser.Scene {
     }
     this.updateMenu()
     // Keep the waiting player's last view still until they choose to join.
-    if (!this.localActive) return
+    if (!this.localActive) {
+      this.spectating.setVisible(false)
+      this.halo.setVisible(false)
+      return
+    }
     const present = new Set(players.map(player => player.id))
     for (const [id, hero] of this.players) {
       if (!present.has(id)) {
         hero.body.destroy()
         hero.weapon.destroy()
         hero.damage.destroy()
+        hero.heal.destroy()
+        hero.label.destroy()
         hero.swing?.destroy()
         this.players.delete(id)
       }
     }
     this.meters.showPlayers(players, ownId)
     this.shields.clear()
-    for (const player of players) {
+    for (const [index, player] of players.entries()) {
       let hero = this.players.get(player.id)
       if (!hero) {
         // The exports anchor every pose at the bottom center of the 32px frame.
@@ -159,12 +181,19 @@ export class ArenaScene extends Phaser.Scene {
         const damage = this.add.text(0, 0, '', {
           fontFamily: 'monospace', fontSize: '12px', color: '#ff6565', stroke: '#24151c', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(7).setVisible(false)
-        hero = { body, damage, weapon: createWeapon(this, player.hero) }
+        const heal = this.add.text(0, 0, '', {
+          fontFamily: 'monospace', fontSize: '11px', color: '#9effbd', stroke: '#24151c', strokeThickness: 3,
+        }).setOrigin(0.5, 1).setDepth(7).setVisible(false)
+        const label = this.add.text(0, 0, player.username || `${player.hero} ${index + 1}`, {
+          fontFamily: 'monospace', fontSize: '8px', color: '#ffffff', stroke: '#24151c', strokeThickness: 2,
+        }).setOrigin(0.5, 0).setDepth(8)
+        hero = { body, damage, heal, label, alive: false, weapon: createWeapon(this, player.hero) }
         if (player.hero === 'warrior') hero.swing = new SwordSwing(this)
         this.players.set(player.id, hero)
-        // Keep extra room above the hero for attacks coming from the wall.
-        if (player.id === ownId) this.cameras.main.startFollow(body, true, 1, 1, 0, 40)
       }
+      hero.alive = player.active && player.hp > 0
+      hero.label.setPosition(Math.round(player.x), Math.round(player.y) + 9)
+        .setVisible(player.active).setAlpha(hero.alive ? 1 : 0.55)
       updateHero(hero.body, player)
       // Keep the amount readable even when the fist covers the hero.
       hero.damage.setVisible(player.active && !!player.hit)
@@ -172,7 +201,10 @@ export class ArenaScene extends Phaser.Scene {
         hero.damage.setText(`-${player.hit.damage}`)
           .setPosition(player.x, player.y - 54 + player.hit.remainingMs / 40)
       }
-      if (player.active && player.healing) {
+      hero.heal.setVisible(hero.alive && !!player.heal)
+      if (hero.alive && player.heal) {
+        hero.heal.setText(`+${player.heal.amount}`)
+          .setPosition(player.x + (player.hit ? 18 : 0), player.y - 52 + player.heal.remainingMs / 40)
         this.shields.fillStyle(0x9effd5).fillRect(player.x - 4, player.y - 38, 9, 3)
         this.shields.fillRect(player.x - 1, player.y - 41, 3, 9)
       }
@@ -181,21 +213,41 @@ export class ArenaScene extends Phaser.Scene {
         this.shields.lineStyle(2, 0x9deaff, 0.9).strokeCircle(player.x, player.y - 16, 21)
       }
       hero.swing?.sync(player, this.time.now)
-      hero.weapon.setPosition(player.grip.x, player.grip.y).setVisible(player.active && !player.swing).setAlpha(hero.body.alpha)
+      hero.weapon.setPosition(player.grip.x, player.grip.y).setVisible(hero.alive && !player.swing)
       if (player.id !== ownId) aimWeapon(hero.weapon, player.aimX, player.aimY)
-      if (player.id === ownId) {
-        this.localHp = player.hp
-        this.localActive = player.active
-        this.halo.setPosition(player.x, player.y - 2).setVisible(player.active)
-      }
     }
+    this.followPlayer()
     const name = localPlayer?.username ? `${localPlayer.username} | ` : ''
     const ping = this.pingMs === undefined ? '--' : `${this.pingMs} ms`
     this.status.setText(`${name}players: ${players.length} | ping: ${ping}`)
   }
 
+  private followPlayer(direction = 0) {
+    const living = [...this.players].filter(([, hero]) => hero.alive)
+    const watching = this.localHp <= 0 && living.length > 0
+    let id = this.ownId
+    if (watching) {
+      const current = living.findIndex(([id]) => id === this.followedId)
+      const index = current < 0 ? 0 : (current + direction + living.length) % living.length
+      id = living[index][0]
+    }
+    const hero = id && this.players.get(id)
+    if (!hero) return
+    if (id !== this.followedId) {
+      this.cameras.main.startFollow(hero.body, true, 1, 1, 0, 40)
+      this.followedId = id
+    }
+    this.halo.setPosition(hero.body.x, hero.body.y - 2).setVisible(hero.alive)
+    this.spectating.setVisible(watching)
+    if (watching) {
+      const keys = living.length > 1 ? '  ← →' : ''
+      this.spectating.setText(`Watching ${hero.label.text}${keys}`)
+    }
+  }
+
   private fire(pointer: Phaser.Input.Pointer) {
-    if (this.countdown !== 0 || this.outcome !== 'playing' || !this.localActive || this.localHp <= 0 || !pointer.leftButtonDown()) return
+    if (this.isMenuOpen() || !pointer.leftButtonDown()) return
+    if (this.countdown !== 0 || this.outcome !== 'playing' || !this.localActive || this.localHp <= 0) return
     const local = this.ownId && this.players.get(this.ownId)
     if (!local) return
     const aim = this.controls.aimFrom(local.weapon.x, local.weapon.y).normalize()
@@ -204,6 +256,11 @@ export class ArenaScene extends Phaser.Scene {
 
   private renderCombat(state: CombatState) {
     this.countdown = state.countdown
+    if (this.outcome !== state.outcome) {
+      this.onResult(state.outcome === 'playing' ? null : {
+        outcome: state.outcome, retry: () => this.match.retry(state.runId),
+      })
+    }
     this.outcome = state.outcome
     this.runId = state.runId
     this.updateMenu()
@@ -229,8 +286,8 @@ export class ArenaScene extends Phaser.Scene {
     }
     this.boss ??= new BossPreview(this, state.boss, !this.arena && import.meta.env.DEV)
     this.boss.showAttack(state.attack, this.time.now)
-    const local = this.ownId && this.players.get(this.ownId)
-    if (local) this.boss.warnAboutPellets(this.cameras.main, local.body, state.pulses)
+    const followed = this.followedId && this.players.get(this.followedId)
+    if (followed) this.boss.warnAboutPellets(this.cameras.main, followed.body, state.pulses)
     this.meters.showBoss(state)
   }
 
@@ -273,16 +330,15 @@ export class ArenaScene extends Phaser.Scene {
       this.retryButton.setVisible(false)
       return
     }
-    const ended = this.outcome !== 'playing'
-    const waiting = !ended && !this.localActive
-    this.result.setText(waiting ? 'Ready to join?' : this.outcome === 'victory' ? 'Victory!' : 'Party defeated')
-      .setVisible(ended || waiting)
-    this.retryButton.setText(waiting ? 'Play' : 'Retry').setVisible(!this.arena && (ended || waiting))
+    const waiting = this.outcome === 'playing' && !this.localActive
+    this.result.setText('Ready to join?').setVisible(waiting)
+    this.retryButton.setText('Play').setVisible(!this.arena && waiting)
   }
 
   update(time: number) {
     this.boss?.updateMarkers(this.cameras.main)
     const abilityPressed = this.controls.abilityPressed()
+    const direction = this.controls.spectateDirection()
     for (const hero of this.players.values()) hero.swing?.update(this.time.now)
     for (const shot of this.projectiles.values()) {
       if (shot instanceof Phaser.GameObjects.Graphics) drawPollen(shot, time)
@@ -296,7 +352,21 @@ export class ArenaScene extends Phaser.Scene {
       this.match.ping()
     }
     const local = this.ownId && this.players.get(this.ownId)
-    if (!local || !this.localActive || this.localHp <= 0) return
+    if (!local || !this.localActive || this.outcome !== 'playing') return
+    if (this.localHp <= 0) {
+      if (direction && !this.isMenuOpen()) this.followPlayer(direction)
+      return
+    }
+    // Release held movement once, then keep rendering the fight without sending actions.
+    if (this.isMenuOpen()) {
+      if (!this.stoppedForMenu && this.countdown === 0 && this.outcome === 'playing') {
+        this.match.send({ x: 0, y: 0, aimX: 0, aimY: 0, lookX: 0 })
+        this.stoppedForMenu = true
+      }
+      return
+    }
+    this.stoppedForMenu = false
+
     // Aim locally every frame. Other players receive the direction at the input rate.
     const aim = this.controls.aimFrom(local.weapon.x, local.weapon.y).normalize()
     if (abilityPressed && this.countdown === 0 && this.outcome === 'playing' && document.hasFocus()) {

@@ -15,7 +15,7 @@ export type Player = {
   abilityCooldownMs: number
   abilityCooldownTotalMs: number
   shieldMs: number
-  healing: boolean
+  heal: { amount: number, remainingMs: number } | null
   hit: { damage: number, remainingMs: number } | null
   active: boolean
   grip: { x: number, y: number }
@@ -49,6 +49,7 @@ export type CombatState = {
   outcome: 'playing' | 'victory' | 'defeat'
   runId: number
 }
+export type ArenaResult = { outcome: 'victory' | 'defeat', retry: () => void }
 export type PlayerInput = { x: number, y: number, aimX: number, aimY: number, lookX: number }
 
 export class MatchClient {

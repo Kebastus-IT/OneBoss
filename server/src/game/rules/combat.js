@@ -17,8 +17,9 @@ export const GROVE = { radius: 60, healing: 8, intervalMs: 500, durationMs: 3000
 export function healInGrove(player, grove, elapsedMs) {
   if (!player.active || player.hp <= 0 || player.hp >= player.maxHp) return;
   if (Math.hypot(player.x - grove.x, player.y - grove.y) > GROVE.radius) return;
-  player.hp = Math.min(player.maxHp, player.hp + GROVE.healing);
-  player.healUntil = elapsedMs + 200;
+  player.lastHeal = Math.min(player.maxHp - player.hp, GROVE.healing);
+  player.hp += player.lastHeal;
+  player.healUntil = elapsedMs + 400;
 }
 
 const HIT_IMMUNITY_MS = 600;
@@ -35,6 +36,8 @@ export function damagePlayer(player, damage, elapsedMs) {
     player.moving = false;
     player.shieldUntil = 0;
     player.healUntil = 0;
+    player.swing = null;
+    player.volley = null;
   }
   return true;
 }

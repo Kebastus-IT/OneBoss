@@ -39,18 +39,24 @@ export function createWalkAnimations(scene: Phaser.Scene) {
 
 export function updateHero(sprite: Phaser.GameObjects.Sprite, player: Player) {
   const { hero, facing, moving } = player
-  sprite.setPosition(player.x, player.y)
+  const down = player.hp <= 0
+  // Lay the idle pose on its side, keeping the fallen hero on the floor.
+  sprite.setPosition(player.x, down ? player.y - 8 : player.y)
+    .setOrigin(0.5, down ? 0.5 : 1)
+    .setAngle(down ? (facing === 'left' ? -90 : 90) : 0)
     .setVisible(player.active)
-    .setAlpha(player.hp > 0 ? 1 : 0.35)
+    .setAlpha(down ? 0.55 : 1)
 
   // Three red flashes follow the server's hit window, even when a hero stands still.
   if (player.hit && Math.ceil(player.hit.remainingMs / 100) % 2 === 0) {
     sprite.setTint(0xff4545)
+  } else if (player.heal) {
+    sprite.setTint(0x99ffbe)
   } else {
     sprite.clearTint()
   }
 
-  if (moving) {
+  if (moving && !down) {
     // Keep the current animation running across server updates.
     sprite.setFlipX(false).play(`${hero}-walk-${facing}`, true)
   } else {

@@ -67,7 +67,7 @@ export class ArenaRoom extends Room {
       x: ARENA.width / 2 + (index - 2) * 32, y: 184,
       moveX: 0, moveY: 0, aimX: 0, aimY: -1, moving: false, facing: 'right',
       hitUntil: 0, lastDamage: 0, lastInput: Date.now(), nextAttackAt: 0,
-      nextAbilityAt: 0, shieldUntil: 0, healUntil: 0, volley: null, swing: null,
+      nextAbilityAt: 0, shieldUntil: 0, healUntil: 0, lastHeal: 0, volley: null, swing: null,
     };
   }
 
@@ -381,7 +381,9 @@ export class ArenaRoom extends Room {
         abilityCooldownMs: Math.max(0, p.nextAbilityAt - this.elapsedMs),
         abilityCooldownTotalMs: Q_COOLDOWNS[p.hero],
         shieldMs: Math.max(0, p.shieldUntil - this.elapsedMs),
-        healing: p.healUntil > this.elapsedMs,
+        heal: p.healUntil > this.elapsedMs
+          ? { amount: p.lastHeal, remainingMs: p.healUntil - this.elapsedMs }
+          : null,
         hit: p.hitUntil > this.elapsedMs
           ? { damage: p.lastDamage, remainingMs: p.hitUntil - this.elapsedMs }
           : null,

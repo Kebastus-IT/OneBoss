@@ -30,7 +30,12 @@ export type CombatState = {
   groves: { x: number, y: number, radius: number, remainingMs: number }[]
   bossHp: number
   boss: { left: number, right: number, top: number, bottom: number }
-  slam: { x: number, y: number, width: number, top: number, bottom: number, elapsed: number, impactMs: number } | null
+  attack: {
+    kind: 'slam'
+    phase: 'warning' | 'windup' | 'impact' | 'recovery'
+    progress: number
+    target: { x: number, y: number, width: number, top: number, bottom: number }
+  } | null
   outcome: 'playing' | 'victory' | 'defeat'
   runId: number
 }

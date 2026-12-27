@@ -103,8 +103,6 @@ export function swordHitsBoss(grip, angle, reach, halfAngle) {
 // Slam timing uses the same clock as the room simulation, in milliseconds.
 export const SLAM_FIRST_MS = 2500;
 export const SLAM_INTERVAL_MS = 5000;
-export const SLAM_IMPACT_MS = 1120;
-export const SLAM_DURATION_MS = 1800;
 export const SLAM_WIDTH = 64;
 export const SLAM_Y = 162;
 export const PULSE_SPEED = 135;

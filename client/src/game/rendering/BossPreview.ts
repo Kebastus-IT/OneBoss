@@ -7,8 +7,15 @@ import type { CombatState, Player } from '../network/MatchClient'
 const FACE = 'boss-face'
 const IDLE = 'boss-fist-idle'
 const ATTACK = 'boss-fist-attack'
-// The first four poses lead into the impact. The rest show recovery.
-const FRAME_HOLDS = [300, 280, 340, 200, 220, 160, 140, 160]
+type BossAttack = NonNullable<CombatState['attack']>
+
+// The server supplies phase progress. These fractions preserve the original pose holds.
+function slamFrame({ phase, progress }: BossAttack) {
+  if (phase === 'warning') return 0
+  if (phase === 'windup') return progress < 280 / 820 ? 1 : progress < 620 / 820 ? 2 : 3
+  if (phase === 'impact') return 4
+  return progress < 160 / 460 ? 5 : progress < 300 / 460 ? 6 : 7
+}
 
 export class BossPreview {
   private face: Phaser.GameObjects.Image
@@ -18,7 +25,7 @@ export class BossPreview {
   private bossMarker: Phaser.GameObjects.Text
   private slamMarker: Phaser.GameObjects.Text
   private pelletMarker: Phaser.GameObjects.Text
-  private slam: CombatState['slam'] = null
+  private warningLane: BossAttack['target'] | null = null
 
   static preload(scene: Phaser.Scene) {
     scene.load.image(FACE, faceUrl)
@@ -45,26 +52,21 @@ export class BossPreview {
     }).setOrigin(0.5).setScrollFactor(0).setDepth(90).setVisible(false)
   }
 
-  showSlam(slam: CombatState['slam']) {
-    this.slam = slam
-    this.idle.setVisible(!slam)
-    this.attack.setVisible(!!slam)
-    this.warning.setVisible(!!slam && slam.elapsed < slam.impactMs)
-    if (!slam) return
+  showAttack(attack: CombatState['attack']) {
+    const warning = attack?.phase === 'warning' || attack?.phase === 'windup'
+    this.warningLane = warning ? attack.target : null
+    this.idle.setVisible(!attack)
+    this.attack.setVisible(!!attack)
+    this.warning.setVisible(warning)
+    if (!attack) return
 
-    if (this.warning.width !== slam.width || this.warning.height !== slam.bottom - slam.top) {
-      this.warning.setSize(slam.width, slam.bottom - slam.top)
+    const { x, y, width, top, bottom } = attack.target
+    if (this.warning.width !== width || this.warning.height !== bottom - top) {
+      this.warning.setSize(width, bottom - top)
     }
-    this.warning.setPosition(slam.x, slam.top)
+    this.warning.setPosition(x, top)
     // The fist contacts the floor 118 pixels below the top of the attack frame.
-    this.attack.setPosition(slam.x, slam.y - 118)
-    let remaining = slam.elapsed
-    let frame = 0
-    while (frame < FRAME_HOLDS.length - 1 && remaining >= FRAME_HOLDS[frame]) {
-      remaining -= FRAME_HOLDS[frame]
-      frame++
-    }
-    this.attack.setFrame(frame)
+    this.attack.setPosition(x, y - 118).setFrame(slamFrame(attack))
   }
 
   // Show the closest offscreen pellet on course to hit the player's feet.
@@ -101,9 +103,9 @@ export class BossPreview {
     }
 
     // The floor warning remains visible even when the fist is above the camera.
-    const slam = this.slam
+    const slam = this.warningLane
     this.slamMarker.setVisible(false)
-    if (!slam || slam.elapsed >= slam.impactMs) return
+    if (!slam) return
     const laneX = slam.x - camera.scrollX
     if (slam.y < camera.scrollY && laneX >= 0 && laneX <= camera.width) {
       this.slamMarker.setText('SLAM ↑').setPosition(Phaser.Math.Clamp(laneX, 32, camera.width - 32), 40).setVisible(true)

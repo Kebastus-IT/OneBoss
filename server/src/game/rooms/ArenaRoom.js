@@ -1,7 +1,8 @@
 ﻿import { matchMaker, Room } from '@colyseus/core';
 import { readArenaTicket } from '../roomTicket.js';
 import { BOSS_MAX_HP, SHOT_DAMAGE, SHOT_SPEED, SHOT_COOLDOWN_MS, hitsBoss,
-  SLAM_FIRST_MS, SLAM_INTERVAL_MS, SLAM_IMPACT_MS, SLAM_DURATION_MS, SLAM_ORIGIN,
+  ARENA, FLOOR, BOSS, outsideArena, SLAM_FIRST_MS, SLAM_INTERVAL_MS, SLAM_IMPACT_MS,
+  SLAM_DURATION_MS, SLAM_WIDTH, SLAM_Y, SLAM_DAMAGE, PULSE_ANGLES,
   PULSE_SPEED, PULSE_DAMAGE, PLAYER_MAX_HP, hitsPlayer } from '../rules/combat.js';
 
 const SPEED = 80;
@@ -23,6 +24,8 @@ export class ArenaRoom extends Room {
   elapsedMs = 0;
   nextSlamAt = SLAM_FIRST_MS;
   slamStartedAt = null;
+  slamX = 0;
+  nextTarget = 0;
   slamImpacted = false;
   outcome = 'playing';
   runId = 0;
@@ -39,6 +42,7 @@ export class ArenaRoom extends Room {
     this.pulses.clear();
     this.elapsedMs = 0;
     this.nextSlamAt = SLAM_FIRST_MS;
+    this.nextTarget = 0;
     this.slamStartedAt = null;
     this.slamImpacted = false;
     let index = 0;
@@ -49,8 +53,34 @@ export class ArenaRoom extends Room {
   }
 
   newPlayer(index) {
-    return { x: 200 + (index % 3 - 1) * 32, y: 170,
-      moveX: 0, moveY: 0, facing: 'down', hp: PLAYER_MAX_HP, active: true, lastInput: Date.now(), lastShot: 0 };
+    return { x: ARENA.width / 2 + (index - 2) * 32, y: 184, hitUntil: 0,
+      moveX: 0, moveY: 0, moving: false, facing: 'right', hp: PLAYER_MAX_HP, active: true, lastInput: Date.now(), lastShot: 0 };
+  }
+
+  startSlam() {
+    const targets = [...this.players.values()].filter(player => player.active && player.hp > 0);
+    if (!targets.length) return;
+    // Lock the lane when the warning appears. Walking away changes the outcome.
+    this.slamX = targets[this.nextTarget % targets.length].x;
+    this.nextTarget++;
+    this.slamStartedAt = this.nextSlamAt;
+    this.nextSlamAt += SLAM_INTERVAL_MS;
+    this.slamImpacted = false;
+  }
+
+  impactSlam() {
+    this.slamImpacted = true;
+    for (const player of this.players.values()) {
+      if (!player.active || player.hp <= 0 || Math.abs(player.x - this.slamX) > SLAM_WIDTH / 2) continue;
+      player.hp = Math.max(0, player.hp - SLAM_DAMAGE);
+      // The fan launches on impact. Don't count the same impact twice.
+      player.hitUntil = this.elapsedMs + 400;
+      if (!player.hp) player.moveX = player.moveY = 0;
+    }
+    for (const angle of PULSE_ANGLES) {
+      const id = String(this.nextPulseId++);
+      this.pulses.set(id, { id, x: this.slamX, y: SLAM_Y, dx: Math.sin(angle), dy: Math.cos(angle) });
+    }
   }
 
   finishRun(outcome) {
@@ -58,7 +88,10 @@ export class ArenaRoom extends Room {
     this.arrows.clear();
     this.pulses.clear();
     this.slamStartedAt = null;
-    for (const player of this.players.values()) player.moveX = player.moveY = 0;
+    for (const player of this.players.values()) {
+      player.moveX = player.moveY = 0;
+      player.moving = false;
+    }
 
     if (this.lobbyId) this.returnToLobby(outcome);
   }
@@ -115,14 +148,10 @@ export class ArenaRoom extends Room {
       const length = Math.hypot(x, y);
       player.moveX = length > 1 ? x / length : x;
       player.moveY = length > 1 ? y / length : y;
-      if (Number.isFinite(input.aimX) && Number.isFinite(input.aimY)) {
-        const aimX = clamp(input.aimX, -1, 1);
-        const aimY = clamp(input.aimY, -1, 1);
-        if (aimX !== 0 || aimY !== 0) {
-          player.facing = Math.abs(aimX) > Math.abs(aimY)
-            ? (aimX > 0 ? 'right' : 'left')
-            : (aimY > 0 ? 'down' : 'up');
-        }
+      // Walk in the direction of travel. When idle, turn toward the cursor.
+      const direction = player.moveX || (player.moveY ? 0 : input.aimX);
+      if (Number.isFinite(direction) && direction !== 0) {
+        player.facing = direction < 0 ? 'left' : 'right';
       }
       player.lastInput = Date.now();
     });
@@ -135,25 +164,18 @@ export class ArenaRoom extends Room {
         if (this.countdownMs === 0) this.loadTimeout.clear();
       } else if (this.canPlay && [...this.players.values()].some(player => player.active)) {
         this.elapsedMs += tickMs;
-        if (this.elapsedMs >= this.nextSlamAt) {
-          this.slamStartedAt = this.nextSlamAt;
-          this.nextSlamAt += SLAM_INTERVAL_MS;
-          this.slamImpacted = false;
-        }
-        const slamElapsed = this.slamStartedAt === null ? null : this.elapsedMs - this.slamStartedAt;
-        if (slamElapsed !== null && slamElapsed >= SLAM_IMPACT_MS && !this.slamImpacted) {
-          this.slamImpacted = true;
-          for (const angle of [-Math.PI / 3, -Math.PI / 6, 0, Math.PI / 6, Math.PI / 3]) {
-            const id = String(this.nextPulseId++);
-            this.pulses.set(id, { id, x: SLAM_ORIGIN.x, y: SLAM_ORIGIN.y,
-              dx: Math.sin(angle), dy: Math.cos(angle) });
-          }
-        }
+        if (this.elapsedMs >= this.nextSlamAt) this.startSlam();
         for (const player of this.players.values()) {
           // Stop if a browser loses focus or stops sending input.
           if (Date.now() - player.lastInput > 500) player.moveX = player.moveY = 0;
-          player.x = clamp(player.x + player.moveX * SPEED * seconds, 5, 395);
-          player.y = clamp(player.y + player.moveY * SPEED * seconds, 72, 225);
+          const x = clamp(player.x + player.moveX * SPEED * seconds, FLOOR.left, FLOOR.right);
+          const y = clamp(player.y + player.moveY * SPEED * seconds, FLOOR.top, FLOOR.bottom);
+          player.moving = x !== player.x || y !== player.y;
+          player.x = x;
+          player.y = y;
+        }
+        if (this.slamStartedAt !== null && !this.slamImpacted && this.elapsedMs - this.slamStartedAt >= SLAM_IMPACT_MS) {
+          this.impactSlam();
         }
         for (const [id, arrow] of this.arrows) {
           const nextX = arrow.x + arrow.dx * SHOT_SPEED * seconds;
@@ -161,7 +183,7 @@ export class ArenaRoom extends Room {
           if (hitsBoss(arrow.x, arrow.y, nextX, nextY)) {
             this.bossHp = Math.max(0, this.bossHp - SHOT_DAMAGE);
             this.arrows.delete(id);
-          } else if (nextX < 0 || nextX > 400 || nextY < 0 || nextY > 225) {
+          } else if (outsideArena(nextX, nextY)) {
             this.arrows.delete(id);
           } else {
             arrow.x = nextX;
@@ -173,14 +195,14 @@ export class ArenaRoom extends Room {
           const nextY = pulse.y + pulse.dy * PULSE_SPEED * seconds;
           let hit = false;
           for (const player of this.players.values()) {
-            if (player.active && player.hp > 0 && hitsPlayer(pulse.x, pulse.y, nextX, nextY, player.x, player.y - 2)) {
+            if (player.active && player.hp > 0 && this.elapsedMs >= player.hitUntil && hitsPlayer(pulse.x, pulse.y, nextX, nextY, player.x, player.y - 2)) {
               player.hp = Math.max(0, player.hp - PULSE_DAMAGE);
               if (player.hp === 0) player.moveX = player.moveY = 0;
               hit = true;
               break;
             }
           }
-          if (hit || nextX < 0 || nextX > 400 || nextY < 0 || nextY > 225) {
+          if (hit || outsideArena(nextX, nextY)) {
             this.pulses.delete(id);
           } else {
             pulse.x = nextX;
@@ -193,11 +215,15 @@ export class ArenaRoom extends Room {
       }
       const currentSlam = this.slamStartedAt === null ? null : this.elapsedMs - this.slamStartedAt;
       this.broadcast('players', Array.from(this.players, ([id, p]) => ({ id, username: p.username, hero: p.hero,
-        x: p.x, y: p.y, facing: p.facing, hp: p.hp, active: p.active })));
+        x: p.x, y: p.y, facing: p.facing, moving: p.moving, hp: p.hp, active: p.active })));
       this.broadcast('combat', { arrows: Array.from(this.arrows.values()), bossHp: this.bossHp,
         pulses: Array.from(this.pulses.values()),
         countdown: this.countdownMs === null ? null : Math.ceil(this.countdownMs / 1000),
-        slamElapsed: currentSlam !== null && currentSlam < SLAM_DURATION_MS ? currentSlam : null,
+        boss: BOSS,
+        slam: currentSlam !== null && currentSlam < SLAM_DURATION_MS ? {
+          x: this.slamX, y: SLAM_Y, width: SLAM_WIDTH, top: FLOOR.top, bottom: FLOOR.bottom,
+          elapsed: currentSlam, impactMs: SLAM_IMPACT_MS,
+        } : null,
         outcome: this.outcome, runId: this.runId });
     }, 50);
   }
@@ -257,6 +283,7 @@ export class ArenaRoom extends Room {
     }
 
     player.active = false;
+    player.moving = false;
     player.moveX = player.moveY = 0;
     if (this.countdownMs > 0) this.countdownMs = null;
     player.returnTimeout = this.clock.setTimeout(() => this.removePlayer(player.userId), RETURN_TIMEOUT_MS);

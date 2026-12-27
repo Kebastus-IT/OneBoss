@@ -1,12 +1,9 @@
 ﻿import Phaser from 'phaser'
-import roomUrl from '../assets/arena/oneboss_room_art_v1_sheet.png'
+import roomUrl from '../assets/arena/sealed-arena.png'
 import arrowUrl from '../assets/projectiles/oneboss_arrow_v1_sheet.png'
 import pulse0Url from '../assets/projectiles/pulse-0.png'
 import pulse1Url from '../assets/projectiles/pulse-1.png'
-import downUrl from '../assets/archer/oneboss_archer_down_test_sheet.png'
-import upUrl from '../assets/archer/oneboss_archer_up_test_sheet.png'
-import leftUrl from '../assets/archer/oneboss_archer_left_test_sheet.png'
-import rightUrl from '../assets/archer/oneboss_archer_right_test_sheet.png'
+import { preloadHeroes, createWalkAnimations, updateHero } from '../rendering/HeroSprite'
 import { GameInput } from '../input/GameInput'
 import { BossPreview } from '../rendering/BossPreview'
 import { MatchClient, type ArenaEntry, type Player, type CombatState } from '../network/MatchClient'
@@ -15,16 +12,15 @@ const textures = {
   room: 'room',
   arrow: 'arrow',
   pulse: ['pulse-0', 'pulse-1'],
-  archer: { down: 'archer-down', up: 'archer-up', left: 'archer-left', right: 'archer-right' },
 }
 
 export class ArenaScene extends Phaser.Scene {
   private controls!: GameInput
   private match!: MatchClient
-  private players = new Map<string, Phaser.GameObjects.Image>() // like .map() but stores an {key: element}, the <> is for typescript types: <key is a string, and the element is the image> 
+  private players = new Map<string, Phaser.GameObjects.Sprite>()
   private arrows = new Map<string, Phaser.GameObjects.Image>()
   private pulses = new Map<string, Phaser.GameObjects.Image>()
-  private boss!: BossPreview
+  private boss?: BossPreview
   private localHp = 100
   private localActive = true
   private bossHealth!: Phaser.GameObjects.Text
@@ -51,10 +47,7 @@ export class ArenaScene extends Phaser.Scene {
     this.load.image(textures.arrow, arrowUrl)
     this.load.image(textures.pulse[0], pulse0Url)
     this.load.image(textures.pulse[1], pulse1Url)
-    this.load.image(textures.archer.down, downUrl)
-    this.load.image(textures.archer.up, upUrl)
-    this.load.image(textures.archer.left, leftUrl)
-    this.load.image(textures.archer.right, rightUrl)
+    preloadHeroes(this)
   }
 
   create() {
@@ -70,21 +63,23 @@ export class ArenaScene extends Phaser.Scene {
     this.stopped = false
     this.lastPing = 0
     this.pingMs = undefined
-    this.add.image(0, 0, textures.room).setOrigin(0).setDisplaySize(400, 225)
-    this.boss = new BossPreview(this)
+    createWalkAnimations(this)
+    this.boss = undefined
+    const room = this.add.image(0, 0, textures.room).setOrigin(0)
+    this.cameras.main.setBounds(0, 0, room.width, room.height)
     this.halo = this.add.ellipse(0, 0, 22, 8, 0xffef94, 0.5).setVisible(false)
     this.status = this.add.text(4, 215, 'Connecting...', {
       fontFamily: 'monospace', fontSize: '8px', color: '#ffffff', backgroundColor: '#202028',
-    }).setDepth(100)
+    }).setScrollFactor(0).setDepth(100)
     this.bossHealth = this.add.text(300, 4, 'Boss HP: --', {
       fontFamily: 'monospace', fontSize: '8px', color: '#ffffff', backgroundColor: '#202028',
-    }).setDepth(100)
+    }).setScrollFactor(0).setDepth(100)
     this.result = this.add.text(200, 95, '', {
       fontFamily: 'monospace', fontSize: '18px', color: '#ffffff', backgroundColor: '#202028',
-    }).setOrigin(0.5).setDepth(100).setVisible(false)
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(100).setVisible(false)
     this.retryButton = this.add.text(200, 125, 'Retry', {
       fontFamily: 'monospace', fontSize: '14px', color: '#ffffff', backgroundColor: '#74452d', padding: { x: 8, y: 4 },
-    }).setOrigin(0.5).setDepth(100).setVisible(false).setInteractive({ useHandCursor: true })
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(100).setVisible(false).setInteractive({ useHandCursor: true })
     this.retryButton.on('pointerdown', (_pointer: Phaser.Input.Pointer, _x: number, _y: number, event: Phaser.Types.Input.EventData) => {
       event.stopPropagation()
       if (this.outcome !== 'playing' || !this.localActive) this.match.retry(this.runId)
@@ -137,12 +132,13 @@ export class ArenaScene extends Phaser.Scene {
     for (const player of players) {
       let sprite = this.players.get(player.id)
       if (!sprite) {
-        sprite = this.add.image(player.x, player.y, textures.archer[player.facing])
-          .setOrigin(0.5, 1).setDisplaySize(32, 32)
+        // The exports anchor every pose at the bottom center of the 32px frame.
+        sprite = this.add.sprite(player.x, player.y, 'archer-idle-right').setOrigin(0.5, 1)
         this.players.set(player.id, sprite)
+        // Keep extra room above the hero for attacks coming from the wall.
+        if (player.id === ownId) this.cameras.main.startFollow(sprite, true, 1, 1, 0, 40)
       }
-      sprite.setPosition(player.x, player.y).setTexture(textures.archer[player.facing])
-        .setAlpha(player.hp > 0 ? 1 : 0.35).setVisible(player.active)
+      updateHero(sprite, player)
       if (player.id === ownId) {
         this.localHp = player.hp
         this.localActive = player.active
@@ -198,7 +194,10 @@ export class ArenaScene extends Phaser.Scene {
       }
       sprite.setPosition(pulse.x, pulse.y)
     }
-    this.boss.showSlam(state.slamElapsed)
+    this.boss ??= new BossPreview(this, state.boss)
+    this.boss.showSlam(state.slam)
+    const local = this.ownId && this.players.get(this.ownId)
+    if (local) this.boss.warnAboutPellets(this.cameras.main, local, state.pulses)
     this.bossHealth.setText(`Boss HP: ${state.bossHp}`)
   }
 
@@ -217,6 +216,7 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   update(time: number) {
+    this.boss?.updateMarkers(this.cameras.main)
     if (this.localActive) {
       const pulseTexture = textures.pulse[Math.floor(time / 250) % 2]
       for (const pulse of this.pulses.values()) pulse.setTexture(pulseTexture)

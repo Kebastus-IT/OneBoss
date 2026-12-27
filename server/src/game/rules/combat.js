@@ -2,7 +2,14 @@
 export const SHOT_DAMAGE = 10;
 export const SHOT_SPEED = 220;
 export const SHOT_COOLDOWN_MS = 350;
-export const BOSS = { left: 148, right: 252, top: 0, bottom: 64 };
+// World coordinates for the native sealed-arena.png. The floor begins below the wall.
+export const ARENA = { width: 896, height: 448 };
+export const FLOOR = { left: 80, right: 816, top: 136, bottom: 420 };
+export const BOSS = { left: 396, right: 500, top: 32, bottom: 96 };
+
+export function outsideArena(x, y) {
+  return x < 0 || x > ARENA.width || y < 0 || y > ARENA.height;
+}
 
 // A segment check prevents a fast arrow from skipping over the boss between ticks.
 // 1 is before server update, 2 is proposed position
@@ -29,11 +36,14 @@ export function hitsBoss(x1, y1, x2, y2) {
 // Slam timing uses the same clock as the room simulation, in milliseconds.
 export const SLAM_FIRST_MS = 2500;
 export const SLAM_INTERVAL_MS = 5000;
-export const SLAM_IMPACT_MS = 680;
-export const SLAM_DURATION_MS = 1360;
-export const SLAM_ORIGIN = { x: 260, y: 126 };
-export const PULSE_SPEED = 65;
+export const SLAM_IMPACT_MS = 1120;
+export const SLAM_DURATION_MS = 1800;
+export const SLAM_WIDTH = 64;
+export const SLAM_Y = 162;
+export const PULSE_SPEED = 135;
+export const PULSE_ANGLES = [-75, -50, -25, 0, 25, 50, 75].map(degrees => degrees * Math.PI / 180);
 export const PULSE_DAMAGE = 20;
+export const SLAM_DAMAGE = 20;
 export const PLAYER_MAX_HP = 100;
 export const PULSE_HIT_RADIUS = 9; // projectile radius plus the player's small foot area
 

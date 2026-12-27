@@ -9,6 +9,7 @@ import { SwordSwing } from '../rendering/SwordSwing'
 import { drawPollen } from '../rendering/Pollen'
 import { GameInput } from '../input/GameInput'
 import { BossPreview } from '../rendering/BossPreview'
+import { DEFEAT_MS } from '../rendering/BossDefeat'
 import { CombatMeters } from '../rendering/CombatMeters'
 import { ArenaAudio } from '../audio/ArenaAudio'
 import { MatchClient, type ArenaEntry, type ArenaResult, type Player, type CombatState } from '../network/MatchClient'
@@ -224,7 +225,7 @@ export class ArenaScene extends Phaser.Scene {
       hero.weapon.setPosition(player.grip.x, player.grip.y).setVisible(hero.alive && !player.swing)
       if (player.id !== ownId) aimWeapon(hero.weapon, player.aimX, player.aimY)
     }
-    this.followPlayer()
+    if (this.outcome !== 'victory') this.followPlayer()
     const name = localPlayer?.username ? `${localPlayer.username} | ` : ''
     const ping = this.pingMs === undefined ? '--' : `${this.pingMs} ms`
     this.status.setText(`${name}players: ${players.length} | ping: ${ping}`)
@@ -262,20 +263,45 @@ export class ArenaScene extends Phaser.Scene {
     this.match.fire(aim.x, aim.y)
   }
 
+  private changeOutcome(state: CombatState) {
+    if (state.outcome === 'playing') {
+      // The new player snapshot arrives before the new run's combat snapshot.
+      if (this.localActive) this.followPlayer()
+      this.onResult(null)
+      return
+    }
+
+    const result = { outcome: state.outcome, retry: () => this.match.retry(state.runId) }
+    if (state.outcome === 'defeat' || !this.localActive) {
+      this.onResult(result)
+      return
+    }
+
+    // The fight has ended. Let everyone see the wall collapse, even from the far end.
+    this.boss?.startDefeat(this.time.now)
+    this.spectating.setVisible(false)
+    this.followedId = undefined
+    const camera = this.cameras.main
+    camera.stopFollow()
+    camera.pan((state.boss.left + state.boss.right) / 2, state.boss.bottom, 300, 'Sine.easeInOut')
+    this.time.delayedCall(DEFEAT_MS, () => {
+      if (this.outcome === 'victory' && this.runId === state.runId) this.onResult(result)
+    })
+  }
+
   private renderCombat(state: CombatState) {
     this.countdown = state.countdown
-    if (this.outcome !== state.outcome) {
-      this.onResult(state.outcome === 'playing' ? null : {
-        outcome: state.outcome, retry: () => this.match.retry(state.runId),
-      })
+    if (this.localActive) {
+      this.boss ??= new BossPreview(this, state.boss, !this.arena && import.meta.env.DEV)
     }
+    const listener = this.followedId && this.players.get(this.followedId)
+    if (this.outcome !== state.outcome) this.changeOutcome(state)
     this.outcome = state.outcome
     this.runId = state.runId
     this.updateMenu()
     const playing = this.countdown === 0 && this.outcome === 'playing'
     this.meters.showAbility(playing ? this.localPlayer : undefined)
     if (!this.localActive) return
-    const listener = this.followedId && this.players.get(this.followedId)
     if (listener) this.audio.sync(state, listener.player, this.time.now)
     this.renderGroves(state.groves)
     this.renderAttacks(state)
@@ -294,9 +320,10 @@ export class ArenaScene extends Phaser.Scene {
       }
       sprite.setPosition(pulse.x, pulse.y)
     }
-    this.boss ??= new BossPreview(this, state.boss, !this.arena && import.meta.env.DEV)
-    this.boss.showAttack(state.attack, this.time.now)
-    if (listener) this.boss.warnAboutPellets(this.cameras.main, listener.body, state.pulses)
+    if (state.outcome !== 'victory') {
+      this.boss?.showAttack(state.attack, this.time.now)
+      if (listener) this.boss?.warnAboutPellets(this.cameras.main, listener.body, state.pulses)
+    }
     this.meters.showBoss(state)
   }
 
@@ -345,6 +372,7 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   update(time: number) {
+    this.boss?.updateDefeat(this.time.now)
     this.boss?.updateMarkers(this.cameras.main)
     const abilityPressed = this.controls.abilityPressed()
     const direction = this.controls.spectateDirection()

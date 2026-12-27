@@ -39,6 +39,7 @@ export class CombatMeters {
 
   showBoss(state: CombatState) {
     this.bossBar.clear()
+    if (state.outcome === 'victory') return
     const { left, right, bottom } = state.boss
     drawHealth(this.bossBar, (left + right) / 2, bottom + 3, 116, state.bossHp, state.bossMaxHp, 0xff6664)
   }

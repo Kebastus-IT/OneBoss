@@ -14,6 +14,8 @@ const Q_COOLDOWNS = {
 };
 
 const COUNTDOWN_MS = 3000;
+// Keep party clients in the arena for the collapse and a short network margin.
+const VICTORY_DISPLAY_MS = 1650;
 const LOAD_TIMEOUT_MS = 60_000;
 const RETURN_TIMEOUT_MS = 30_000;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -258,7 +260,12 @@ export class ArenaRoom extends Room {
       player.hitUntil = 0;
     }
 
-    if (this.lobbyId) this.returnToLobby(outcome);
+    if (!this.lobbyId) return;
+    if (outcome === 'victory') {
+      this.clock.setTimeout(() => this.returnToLobby(outcome), VICTORY_DISPLAY_MS);
+    } else {
+      this.returnToLobby(outcome);
+    }
   }
 
   returnToLobby(outcome) {

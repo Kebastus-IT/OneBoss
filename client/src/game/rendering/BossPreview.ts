@@ -5,6 +5,7 @@ import right from '../assets/boss/slam-boss-right.json'
 import type { CombatState, Player, SlamLane } from '../network/MatchClient'
 import { frameAt } from './animationFrame'
 import { layouts, SlamEffects } from './SlamEffects'
+import { BossDefeat } from './BossDefeat'
 
 const sheets = import.meta.glob<string>('../assets/boss/{boss-*,tell-*,slam-boss-*}.png', {
   eager: true, query: '?url', import: 'default',
@@ -27,6 +28,8 @@ export class BossPreview {
   private slamMarkers: Phaser.GameObjects.Text[]
   private pelletMarker: Phaser.GameObjects.Text
   private warningLanes: SlamLane[] = []
+  private defeat?: BossDefeat
+  private impactShown = false
 
   static preload(scene: Phaser.Scene) {
     SlamEffects.preload(scene)
@@ -44,7 +47,7 @@ export class BossPreview {
     }
   }
 
-  constructor(scene: Phaser.Scene, bounds: CombatState['boss'], allowPreview: boolean) {
+  constructor(private readonly scene: Phaser.Scene, bounds: CombatState['boss'], allowPreview: boolean) {
     this.preview = allowPreview ? new URLSearchParams(window.location.search).get('bossPreview') : null
     const center = (bounds.left + bounds.right) / 2
     this.face = scene.add.sprite(center, bounds.top, 'boss-idle', 0).setOrigin(0.5, 0)
@@ -91,8 +94,26 @@ export class BossPreview {
     this.warnings[index].setSize(width, bottom - top).setPosition(x, top).setVisible(true)
   }
 
+  startDefeat(now: number) {
+    this.showAttack(null, now)
+    this.bossMarker.setVisible(false)
+    this.pelletMarker.setVisible(false)
+    for (const marker of this.slamMarkers) marker.setVisible(false)
+    this.defeat = new BossDefeat(this.scene, this.face, now)
+  }
+
+  updateDefeat(now: number) {
+    this.defeat?.update(now)
+  }
+
   showAttack(attack: CombatState['attack'], now: number) {
+    if (this.defeat) {
+      this.defeat.destroy()
+      this.defeat = undefined
+      this.face.setVisible(true)
+    }
     const warning = attack?.phase === 'warning' || attack?.phase === 'windup'
+    if (warning || !attack) this.impactShown = false
     this.warningLanes = warning && attack.kind === 'slam' ? attack.target : []
     for (const rectangle of this.warnings) rectangle.setVisible(false)
     this.fists.left.setVisible(false)
@@ -123,6 +144,14 @@ export class BossPreview {
     }
 
     const lanes = attack.target
+    if (attack.phase === 'impact' && !this.impactShown) {
+      this.impactShown = true
+      const camera = this.scene.cameras.main
+      const nearby = lanes.some(lane => Math.abs(lane.x - camera.midPoint.x) <= camera.width / 2)
+      if (nearby && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        camera.shake(140, 0.006)
+      }
+    }
     const tell = lanes.length === 2 ? 'tell-both-fists' : `tell-boss-${lanes[0].hand}`
     if (warning && elapsed >= 0) this.showFace(tell, elapsed)
     else this.showFace('boss-idle', now)
@@ -155,6 +184,7 @@ export class BossPreview {
   }
 
   updateMarkers(camera: Phaser.Cameras.Scene2D.Camera) {
+    if (this.defeat) return
     const x = this.face.x - camera.scrollX
     const y = this.face.y + this.face.height / 2 - camera.scrollY
     const horizontal = x < 0 ? '←' : x > camera.width ? '→' : ''

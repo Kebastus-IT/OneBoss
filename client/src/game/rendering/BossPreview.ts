@@ -15,7 +15,7 @@ const contactTime = left.contactTimesMs.find(panel => panel.panel === 'impact-ca
 const slot = layouts.left.panels.find(panel => panel.id === 'impact-cap')!.slot
 const impactOffsetY = slot.y + slot.depth / 2
 type Hand = keyof typeof fists
-type BossAttack = NonNullable<CombatState['attack']>
+type Slam = Extract<CombatState['attack'], { kind: 'slam' }>
 
 export class BossPreview {
   private face: Phaser.GameObjects.Sprite
@@ -26,7 +26,7 @@ export class BossPreview {
   private bossMarker: Phaser.GameObjects.Text
   private slamMarker: Phaser.GameObjects.Text
   private pelletMarker: Phaser.GameObjects.Text
-  private warningLane: BossAttack['target'] | null = null
+  private warningLane: Slam['target'] | null = null
 
   static preload(scene: Phaser.Scene) {
     SlamEffects.preload(scene)
@@ -89,7 +89,7 @@ export class BossPreview {
 
   showAttack(attack: CombatState['attack'], now: number) {
     const warning = attack?.phase === 'warning' || attack?.phase === 'windup'
-    this.warningLane = warning ? attack.target : null
+    this.warningLane = warning && attack.kind === 'slam' ? attack.target : null
     this.warning.setVisible(warning)
     this.fists.left.setVisible(false)
     this.fists.right.setVisible(false)
@@ -110,10 +110,17 @@ export class BossPreview {
       return
     }
 
-    const { hand, x, y, width, top, bottom } = attack.target
-    // The lane lights up before the eye and fist animations start.
-    const elapsed = attack.elapsedMs - attack.leadMs
+    const { x, width, top, bottom } = attack.target
     if (warning) this.warning.setSize(width, bottom - top).setPosition(x, top)
+
+    // The floor warning appears before the exported animation begins.
+    const elapsed = attack.elapsedMs - attack.leadMs
+    if (attack.kind === 'bite') {
+      this.showFace('boss-bite', Math.max(0, elapsed))
+      return
+    }
+
+    const { hand, y } = attack.target
     if (warning && elapsed >= 0) this.showFace(`tell-boss-${hand}`, elapsed)
     else this.showFace('boss-idle', now)
     this.showFist(hand, x, y - impactOffsetY, elapsed, !warning)

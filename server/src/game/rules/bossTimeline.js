@@ -5,6 +5,12 @@ export const SLAM_TIMING = {
   leadMs: SLAM_LEAD_MS, warning: SLAM_LEAD_MS + 380, windup: 740, impact: 740, recovery: 380,
 };
 
+// The jaw closes on frame 5 at 575ms, then holds for 65ms before recovering.
+const BITE_LEAD_MS = 300;
+export const BITE_TIMING = {
+  leadMs: BITE_LEAD_MS, warning: BITE_LEAD_MS + 235, windup: 340, impact: 65, recovery: 505,
+};
+
 export function startAttack(kind, target, timing, startedAt) {
   return { kind, target, timing, startedAt, phase: 'warning', progress: 0, impacted: false };
 }

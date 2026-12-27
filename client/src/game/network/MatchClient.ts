@@ -24,6 +24,17 @@ export type Player = {
 }
 type MovingObject = { id: string, x: number, y: number, dx: number, dy: number }
 export type Projectile = MovingObject & { kind: 'arrow' | 'pollen' }
+type AttackZone = { x: number, width: number, top: number, bottom: number }
+type BossAttack = {
+  phase: 'warning' | 'windup' | 'impact' | 'recovery'
+  progress: number
+  elapsedMs: number
+  leadMs: number
+} & (
+  | { kind: 'slam', target: AttackZone & { hand: 'left' | 'right', y: number } }
+  | { kind: 'bite', target: AttackZone }
+)
+
 export type CombatState = {
   countdown: number | null
   projectiles: Projectile[]
@@ -31,14 +42,7 @@ export type CombatState = {
   groves: { x: number, y: number, radius: number, remainingMs: number }[]
   bossHp: number
   boss: { left: number, right: number, top: number, bottom: number }
-  attack: {
-    kind: 'slam'
-    phase: 'warning' | 'windup' | 'impact' | 'recovery'
-    progress: number
-    elapsedMs: number
-    leadMs: number
-    target: { hand: 'left' | 'right', x: number, y: number, width: number, top: number, bottom: number }
-  } | null
+  attack: BossAttack | null
   outcome: 'playing' | 'victory' | 'defeat'
   runId: number
 }

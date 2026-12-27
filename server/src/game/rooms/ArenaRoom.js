@@ -1,8 +1,9 @@
 ﻿import { matchMaker, Room } from '@colyseus/core';
 import { readArenaTicket } from '../roomTicket.js';
-import { startAttack, advanceAttack, SLAM_TIMING } from '../rules/bossTimeline.js';
+import { startAttack, advanceAttack, SLAM_TIMING, BITE_TIMING } from '../rules/bossTimeline.js';
 import { BOSS_MAX_HP, HERO_STATS, hitsBoss, swordHitsBoss,
   ARENA, FLOOR, BOSS, weaponGrip, outsideArena, ARROW_VOLLEY, SHIELD, damagePlayer, GROVE, healInGrove, SLAM_FIRST_MS, SLAM_INTERVAL_MS,
+  BITE_ZONE, BITE_DAMAGE, BITE_COOLDOWN_MS, inBiteZone,
   SLAM_WIDTH, SLAM_Y, SLAM_DAMAGE, PULSE_ANGLES,
   PULSE_SPEED, PULSE_DAMAGE, hitsPlayer, SWING_CONTACT_MS, SWING_DURATION_MS } from '../rules/combat.js';
 
@@ -24,6 +25,7 @@ export class ArenaRoom extends Room {
   countdownMs = 0;
   elapsedMs = 0;
   nextSlamAt = SLAM_FIRST_MS;
+  nextBiteAt = 0;
   attack = null;
   nextTarget = 0;
   outcome = 'playing';
@@ -42,6 +44,7 @@ export class ArenaRoom extends Room {
     this.groves.clear();
     this.elapsedMs = 0;
     this.nextSlamAt = SLAM_FIRST_MS;
+    this.nextBiteAt = 0;
     this.nextTarget = 0;
     this.attack = null;
     let index = 0;
@@ -161,6 +164,26 @@ export class ArenaRoom extends Room {
     }
   }
 
+  startBossAttack() {
+    if (this.attack) return;
+    if (this.elapsedMs >= this.nextSlamAt) return this.startSlam();
+    if (this.elapsedMs < this.nextBiteAt) return;
+
+    for (const player of this.players.values()) {
+      if (!player.active || player.hp <= 0 || !inBiteZone(player)) continue;
+      this.attack = startAttack('bite', BITE_ZONE, BITE_TIMING, this.elapsedMs);
+      this.nextBiteAt = this.elapsedMs + BITE_COOLDOWN_MS;
+      return;
+    }
+  }
+
+  impactBite() {
+    // Anyone still in reach at contact can be hit, including late arrivals.
+    for (const player of this.players.values()) {
+      if (inBiteZone(player)) damagePlayer(player, BITE_DAMAGE, this.elapsedMs);
+    }
+  }
+
   startSlam() {
     const targets = [...this.players.values()].filter(player => player.active && player.hp > 0);
     if (!targets.length) return;
@@ -173,8 +196,9 @@ export class ArenaRoom extends Room {
       width: SLAM_WIDTH, top: FLOOR.top, bottom: FLOOR.bottom,
     };
     this.nextTarget++;
-    this.attack = startAttack('slam', target, SLAM_TIMING, this.nextSlamAt);
-    this.nextSlamAt += SLAM_INTERVAL_MS;
+    // A bite can delay a slam. Start its full warning when the boss is free.
+    this.attack = startAttack('slam', target, SLAM_TIMING, this.elapsedMs);
+    this.nextSlamAt = this.elapsedMs + SLAM_INTERVAL_MS;
   }
 
   impactSlam(target) {
@@ -298,7 +322,7 @@ export class ArenaRoom extends Room {
         if (this.countdownMs === 0) this.loadTimeout.clear();
       } else if (this.canPlay && [...this.players.values()].some(player => player.active)) {
         this.elapsedMs += tickMs;
-        if (!this.attack && this.elapsedMs >= this.nextSlamAt) this.startSlam();
+        this.startBossAttack();
         for (const player of this.players.values()) {
           // Stop if a browser loses focus or stops sending input.
           if (Date.now() - player.lastInput > 500) player.moveX = player.moveY = 0;
@@ -312,6 +336,7 @@ export class ArenaRoom extends Room {
         }
         this.attack = advanceAttack(this.attack, this.elapsedMs, attack => {
           if (attack.kind === 'slam') this.impactSlam(attack.target);
+          if (attack.kind === 'bite') this.impactBite();
         });
         for (const [id, shot] of this.projectiles) {
           const nextX = shot.x + shot.dx * shot.speed * seconds;

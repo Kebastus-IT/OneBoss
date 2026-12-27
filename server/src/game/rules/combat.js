@@ -108,6 +108,18 @@ export function swordHitsBoss(grip, angle, reach, halfAngle) {
   return false;
 }
 
+// Check the hero's feet against the floor directly in front of the mouth.
+export const BITE_ZONE = {
+  x: (BOSS.left + BOSS.right) / 2, width: 96, top: FLOOR.top, bottom: FLOOR.top + 32,
+};
+export const BITE_DAMAGE = 40;
+export const BITE_COOLDOWN_MS = 4000;
+
+export function inBiteZone(player) {
+  return Math.abs(player.x - BITE_ZONE.x) <= BITE_ZONE.width / 2
+    && player.y >= BITE_ZONE.top && player.y <= BITE_ZONE.bottom;
+}
+
 // Slam timing uses the same clock as the room simulation, in milliseconds.
 export const SLAM_FIRST_MS = 2500;
 export const SLAM_INTERVAL_MS = 5000;

@@ -1,0 +1,98 @@
+{
+  "hand": "Boss left",
+  "screenSide": "screen right",
+  "thumb": "inward toward the boss face",
+  "canvas": {
+    "width": 184,
+    "height": 186
+  },
+  "origin": {
+    "x": 90,
+    "y": 31
+  },
+  "exampleArenaOrigin": {
+    "x": 678,
+    "y": 126
+  },
+  "dropOrder": [
+    "wall-root",
+    "middle-course",
+    "front-course",
+    "impact-cap"
+  ],
+  "placement": "Each slot is relative to origin. Move each airborne panel up from its recorded draw y.",
+  "panels": [
+    {
+      "id": "wall-root",
+      "name": "Rear wall course",
+      "file": "panels/wall-root.png",
+      "slot": {
+        "x": -35,
+        "y": 0,
+        "width": 70,
+        "depth": 15
+      },
+      "height": 22,
+      "drawAt": {
+        "x": 53,
+        "y": 9,
+        "width": 80,
+        "height": 40
+      }
+    },
+    {
+      "id": "middle-course",
+      "name": "Middle brick course",
+      "file": "panels/middle-course.png",
+      "slot": {
+        "x": -41,
+        "y": 26,
+        "width": 82,
+        "depth": 17
+      },
+      "height": 24,
+      "drawAt": {
+        "x": 47,
+        "y": 33,
+        "width": 92,
+        "height": 44
+      }
+    },
+    {
+      "id": "front-course",
+      "name": "Wide forward course",
+      "file": "panels/front-course.png",
+      "slot": {
+        "x": -48,
+        "y": 54,
+        "width": 96,
+        "depth": 18
+      },
+      "height": 25,
+      "drawAt": {
+        "x": 40,
+        "y": 60,
+        "width": 106,
+        "height": 46
+      }
+    },
+    {
+      "id": "impact-cap",
+      "name": "Upright contact fist",
+      "file": "panels/impact-cap.png",
+      "slot": {
+        "x": -54,
+        "y": 116,
+        "width": 110,
+        "depth": 24
+      },
+      "height": 82,
+      "drawAt": {
+        "x": 34,
+        "y": 65,
+        "width": 116,
+        "height": 110
+      }
+    }
+  ]
+}

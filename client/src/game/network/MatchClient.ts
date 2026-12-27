@@ -15,6 +15,7 @@ export type Player = {
   abilityCooldownMs: number
   shieldMs: number
   healing: boolean
+  hit: { damage: number, remainingMs: number } | null
   active: boolean
   grip: { x: number, y: number }
   swing: { angle: number, reach: number, elapsed: number } | null
@@ -35,6 +36,7 @@ export type CombatState = {
     phase: 'warning' | 'windup' | 'impact' | 'recovery'
     progress: number
     elapsedMs: number
+    leadMs: number
     target: { hand: 'left' | 'right', x: number, y: number, width: number, top: number, bottom: number }
   } | null
   outcome: 'playing' | 'victory' | 'defeat'

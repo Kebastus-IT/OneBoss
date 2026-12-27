@@ -1,5 +1,9 @@
 // Durations use the arena's simulation clock. Each attack supplies its own timing.
-export const SLAM_TIMING = { warning: 380, windup: 740, impact: 740, recovery: 380 };
+// Give the slowest hero time to react before the exported windup starts.
+const SLAM_LEAD_MS = 400;
+export const SLAM_TIMING = {
+  leadMs: SLAM_LEAD_MS, warning: SLAM_LEAD_MS + 380, windup: 740, impact: 740, recovery: 380,
+};
 
 export function startAttack(kind, target, timing, startedAt) {
   return { kind, target, timing, startedAt, phase: 'warning', progress: 0, impacted: false };

@@ -21,15 +21,22 @@ export function healInGrove(player, grove, elapsedMs) {
   player.healUntil = elapsedMs + 200;
 }
 
+const HIT_IMMUNITY_MS = 600;
+
 export function damagePlayer(player, damage, elapsedMs) {
+  if (!player.active || player.hp <= 0 || elapsedMs < player.hitUntil) return false;
+
   const amount = elapsedMs < player.shieldUntil ? damage * SHIELD.damageMultiplier : damage;
-  player.hp = Math.max(0, player.hp - amount);
+  player.lastDamage = Math.min(player.hp, amount);
+  player.hp -= player.lastDamage;
+  player.hitUntil = elapsedMs + HIT_IMMUNITY_MS;
   if (player.hp === 0) {
     player.moveX = player.moveY = 0;
     player.moving = false;
     player.shieldUntil = 0;
     player.healUntil = 0;
   }
+  return true;
 }
 
 // The six sword poses total 490 ms. Contact starts on the fourth pose.

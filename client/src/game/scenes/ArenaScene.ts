@@ -23,6 +23,7 @@ export class ArenaScene extends Phaser.Scene {
   private players = new Map<string, {
     body: Phaser.GameObjects.Sprite
     weapon: Phaser.GameObjects.Image
+    damage: Phaser.GameObjects.Text
     swing?: SwordSwing
   }>()
   private projectiles = new Map<string, Phaser.GameObjects.Image | Phaser.GameObjects.Graphics>()
@@ -143,6 +144,7 @@ export class ArenaScene extends Phaser.Scene {
       if (!present.has(id)) {
         hero.body.destroy()
         hero.weapon.destroy()
+        hero.damage.destroy()
         hero.swing?.destroy()
         this.players.delete(id)
       }
@@ -153,13 +155,22 @@ export class ArenaScene extends Phaser.Scene {
       if (!hero) {
         // The exports anchor every pose at the bottom center of the 32px frame.
         const body = this.add.sprite(player.x, player.y, 'archer-idle-right').setOrigin(0.5, 1).setDepth(2)
-        hero = { body, weapon: createWeapon(this, player.hero) }
+        const damage = this.add.text(0, 0, '', {
+          fontFamily: 'monospace', fontSize: '12px', color: '#ff6565', stroke: '#24151c', strokeThickness: 3,
+        }).setOrigin(0.5, 1).setDepth(7).setVisible(false)
+        hero = { body, damage, weapon: createWeapon(this, player.hero) }
         if (player.hero === 'warrior') hero.swing = new SwordSwing(this)
         this.players.set(player.id, hero)
         // Keep extra room above the hero for attacks coming from the wall.
         if (player.id === ownId) this.cameras.main.startFollow(body, true, 1, 1, 0, 40)
       }
       updateHero(hero.body, player)
+      // Keep the amount readable even when the fist covers the hero.
+      hero.damage.setVisible(player.active && !!player.hit)
+      if (player.hit) {
+        hero.damage.setText(`-${player.hit.damage}`)
+          .setPosition(player.x, player.y - 54 + player.hit.remainingMs / 40)
+      }
       if (player.active && player.healing) {
         this.shields.fillStyle(0x9effd5).fillRect(player.x - 4, player.y - 38, 9, 3)
         this.shields.fillRect(player.x - 1, player.y - 41, 3, 9)
@@ -215,7 +226,7 @@ export class ArenaScene extends Phaser.Scene {
     for (const pulse of state.pulses) {
       let sprite = this.pulses.get(pulse.id)
       if (!sprite) {
-        sprite = this.add.image(pulse.x, pulse.y, textures.pulse[0]).setDisplaySize(8, 8).setDepth(5)
+        sprite = this.add.image(pulse.x, pulse.y, textures.pulse[0]).setDisplaySize(8, 8).setDepth(6)
         this.pulses.set(pulse.id, sprite)
       }
       sprite.setPosition(pulse.x, pulse.y)

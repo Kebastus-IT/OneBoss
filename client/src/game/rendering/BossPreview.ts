@@ -3,6 +3,8 @@ import expressions from '../assets/boss/boss-expressions-timing.json'
 import left from '../assets/boss/slam-boss-left.json'
 import right from '../assets/boss/slam-boss-right.json'
 import type { CombatState, Player } from '../network/MatchClient'
+import { frameAt } from './animationFrame'
+import { layouts, SlamEffects } from './SlamEffects'
 
 const sheets = import.meta.glob<string>('../assets/boss/{boss-*,tell-*,slam-boss-*}.png', {
   eager: true, query: '?url', import: 'default',
@@ -10,23 +12,15 @@ const sheets = import.meta.glob<string>('../assets/boss/{boss-*,tell-*,slam-boss
 const fists = { left, right }
 const slamDuration = left.frameDurationsMs.reduce((sum, ms) => sum + ms, 0)
 const contactTime = left.contactTimesMs.find(panel => panel.panel === 'impact-cap')!.ms
-const wallY = 126
+const slot = layouts.left.panels.find(panel => panel.id === 'impact-cap')!.slot
+const impactOffsetY = slot.y + slot.depth / 2
 type Hand = keyof typeof fists
 type BossAttack = NonNullable<CombatState['attack']>
-
-// A single clock drives the whole strip, including the longer holds on the eyes.
-function frameAt(durations: number[], elapsed: number, loop = false) {
-  if (loop) elapsed %= durations.reduce((sum, ms) => sum + ms, 0)
-  for (let frame = 0; frame < durations.length; frame++) {
-    if (elapsed < durations[frame]) return frame
-    elapsed -= durations[frame]
-  }
-  return durations.length - 1
-}
 
 export class BossPreview {
   private face: Phaser.GameObjects.Sprite
   private fists: Record<Hand, Phaser.GameObjects.Sprite>
+  private effects: Record<Hand, SlamEffects>
   private preview: string | null
   private warning: Phaser.GameObjects.Rectangle
   private bossMarker: Phaser.GameObjects.Text
@@ -35,6 +29,7 @@ export class BossPreview {
   private warningLane: BossAttack['target'] | null = null
 
   static preload(scene: Phaser.Scene) {
+    SlamEffects.preload(scene)
     const { width, height } = expressions.canvas
     for (const clip of expressions.clips) {
       scene.load.spritesheet(clip.id, sheets[`../assets/boss/${clip.sheet}`], {
@@ -56,6 +51,7 @@ export class BossPreview {
     this.warning = scene.add.rectangle(0, 0, 1, 1, 0xff5733, 0.32)
       .setOrigin(0.5, 0).setStrokeStyle(2, 0xff8b5b).setVisible(false)
     this.fists = { left: this.createFist(scene, 'left'), right: this.createFist(scene, 'right') }
+    this.effects = { left: new SlamEffects(scene, 'left'), right: new SlamEffects(scene, 'right') }
     this.bossMarker = this.marker(scene, '#ffda83')
     this.slamMarker = this.marker(scene, '#ff9870')
     this.pelletMarker = this.marker(scene, '#ff9870')
@@ -71,7 +67,8 @@ export class BossPreview {
   private createFist(scene: Phaser.Scene, hand: Hand) {
     const { anchor, frameWidth, frameHeight } = fists[hand]
     return scene.add.sprite(0, 0, `slam-boss-${hand}`, 0)
-      .setOrigin(anchor.x / frameWidth, anchor.y / frameHeight).setVisible(false)
+      // Cover the hero and weapon where the falling fist overlaps them.
+      .setOrigin(anchor.x / frameWidth, anchor.y / frameHeight).setDepth(5).setVisible(false)
   }
 
   private showFace(id: string, elapsed: number, loop = false) {
@@ -82,6 +79,8 @@ export class BossPreview {
   }
 
   private showFist(hand: Hand, x: number, y: number, elapsed: number, contact: boolean) {
+    if (elapsed < 0) return
+    this.effects[hand].show(x, y, elapsed)
     const frame = frameAt(fists[hand].frameDurationsMs, elapsed)
     // The impact pose starts at 1150ms in the sheet. Match it to the server's 1120ms contact.
     const pose = contact ? Math.max(23, frame) : Math.min(22, frame)
@@ -94,6 +93,8 @@ export class BossPreview {
     this.warning.setVisible(warning)
     this.fists.left.setVisible(false)
     this.fists.right.setVisible(false)
+    this.effects.left.hide()
+    this.effects.right.hide()
 
     if (!attack) {
       this.showFace(this.preview === 'bite' ? 'boss-bite' : 'boss-idle', now, true)
@@ -101,22 +102,21 @@ export class BossPreview {
         const elapsed = now % slamDuration
         const contact = elapsed >= contactTime
         if (!contact) this.showFace('tell-both-fists', elapsed)
-        // Use the two example positions from the exported panel layouts.
-        this.showFist('right', this.face.x - 230, wallY, elapsed, contact)
-        this.showFist('left', this.face.x + 230, wallY, elapsed, contact)
+        const right = layouts.right.exampleArenaOrigin
+        const left = layouts.left.exampleArenaOrigin
+        this.showFist('right', right.x, right.y, elapsed, contact)
+        this.showFist('left', left.x, left.y, elapsed, contact)
       }
       return
     }
 
     const { hand, x, y, width, top, bottom } = attack.target
-    if (warning) {
-      this.showFace(`tell-boss-${hand}`, attack.elapsedMs)
-      this.warning.setSize(width, bottom - top).setPosition(x, top)
-    } else {
-      this.showFace('boss-idle', now)
-    }
-    // The target is the center of the floor slot, 128px below the wall anchor.
-    this.showFist(hand, x, y - 128, attack.elapsedMs, !warning)
+    // The lane lights up before the eye and fist animations start.
+    const elapsed = attack.elapsedMs - attack.leadMs
+    if (warning) this.warning.setSize(width, bottom - top).setPosition(x, top)
+    if (warning && elapsed >= 0) this.showFace(`tell-boss-${hand}`, elapsed)
+    else this.showFace('boss-idle', now)
+    this.showFist(hand, x, y - impactOffsetY, elapsed, !warning)
   }
 
   // Show the closest offscreen pellet on course to hit the player's feet.

@@ -57,7 +57,7 @@ export class ArenaRoom extends Room {
       hero, maxHp, hp: maxHp, speed, active: true,
       x: ARENA.width / 2 + (index - 2) * 32, y: 184,
       moveX: 0, moveY: 0, aimX: 0, aimY: -1, moving: false, facing: 'right',
-      hitUntil: 0, lastInput: Date.now(), nextAttackAt: 0,
+      hitUntil: 0, lastDamage: 0, lastInput: Date.now(), nextAttackAt: 0,
       nextAbilityAt: 0, shieldUntil: 0, healUntil: 0, volley: null, swing: null,
     };
   }
@@ -179,10 +179,9 @@ export class ArenaRoom extends Room {
 
   impactSlam(target) {
     for (const player of this.players.values()) {
-      if (!player.active || player.hp <= 0 || Math.abs(player.x - target.x) > target.width / 2) continue;
-      damagePlayer(player, SLAM_DAMAGE, this.elapsedMs);
-      // The fan launches on impact. Don't count the same impact twice.
-      player.hitUntil = this.elapsedMs + 400;
+      if (Math.abs(player.x - target.x) <= target.width / 2) {
+        damagePlayer(player, SLAM_DAMAGE, this.elapsedMs);
+      }
     }
     for (const angle of PULSE_ANGLES) {
       const id = String(this.nextPulseId++);
@@ -203,6 +202,7 @@ export class ArenaRoom extends Room {
       player.volley = null;
       player.shieldUntil = 0;
       player.healUntil = 0;
+      player.hitUntil = 0;
     }
 
     if (this.lobbyId) this.returnToLobby(outcome);
@@ -331,11 +331,10 @@ export class ArenaRoom extends Room {
           const nextY = pulse.y + pulse.dy * PULSE_SPEED * seconds;
           let hit = false;
           for (const player of this.players.values()) {
-            if (player.active && player.hp > 0 && this.elapsedMs >= player.hitUntil && hitsPlayer(pulse.x, pulse.y, nextX, nextY, player.x, player.y - 2)) {
-              damagePlayer(player, PULSE_DAMAGE, this.elapsedMs);
-              hit = true;
-              break;
-            }
+            if (!hitsPlayer(pulse.x, pulse.y, nextX, nextY, player.x, player.y - 2)) continue;
+            // A pellet passes through an invulnerable hero and can still hit a teammate.
+            hit = damagePlayer(player, PULSE_DAMAGE, this.elapsedMs);
+            if (hit) break;
           }
           if (hit || outsideArena(nextX, nextY)) {
             this.pulses.delete(id);
@@ -355,6 +354,9 @@ export class ArenaRoom extends Room {
         abilityCooldownMs: Math.max(0, p.nextAbilityAt - this.elapsedMs),
         shieldMs: Math.max(0, p.shieldUntil - this.elapsedMs),
         healing: p.healUntil > this.elapsedMs,
+        hit: p.hitUntil > this.elapsedMs
+          ? { damage: p.lastDamage, remainingMs: p.hitUntil - this.elapsedMs }
+          : null,
         swing: p.swing && { angle: p.swing.angle, reach: HERO_STATS.warrior.reach, elapsed: this.elapsedMs - p.swing.startedAt },
       })));
       this.broadcast('combat', { projectiles: Array.from(this.projectiles.values()), bossHp: this.bossHp,
@@ -368,6 +370,7 @@ export class ArenaRoom extends Room {
         attack: this.attack && {
           kind: this.attack.kind, phase: this.attack.phase, progress: this.attack.progress,
           elapsedMs: this.elapsedMs - this.attack.startedAt,
+          leadMs: this.attack.timing.leadMs,
           target: this.attack.target,
         },
         outcome: this.outcome, runId: this.runId });

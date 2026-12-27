@@ -1,0 +1,287 @@
+{
+  "format": "Horizontal PNG strips, native pixel size, transparent RGBA, frame 0 on the left.",
+  "placement": "For either hand, draw each effect at its panel floor slot top-left minus the listed anchor. Do not add any airborne panel offset.",
+  "timing": "Start warnings at startMs and hide exactly on contact. Each dust or impact strip begins on its own panel contact and plays once.",
+  "oppositeHandOffsetInPreviewMs": 2540,
+  "timingPerHand": [
+    {
+      "panel": "wall-root",
+      "warningBeginsMs": 230,
+      "landAtMs": 750
+    },
+    {
+      "panel": "middle-course",
+      "warningBeginsMs": 315,
+      "landAtMs": 840
+    },
+    {
+      "panel": "front-course",
+      "warningBeginsMs": 405,
+      "landAtMs": 930
+    },
+    {
+      "panel": "impact-cap",
+      "warningBeginsMs": 555,
+      "landAtMs": 1120
+    }
+  ],
+  "assets": [
+    {
+      "id": "warning-wall-root",
+      "file": "warning-wall-root.png",
+      "frameWidth": 83,
+      "frameHeight": 26,
+      "frames": 6,
+      "durationMsPerFrame": [
+        104,
+        83,
+        83,
+        88,
+        78,
+        84
+      ],
+      "anchor": {
+        "x": 6,
+        "y": 5
+      },
+      "loop": false,
+      "panel": "wall-root",
+      "trigger": "warning-start",
+      "startMs": 230,
+      "hideAtMs": 750
+    },
+    {
+      "id": "dust-wall-root",
+      "file": "dust-wall-root.png",
+      "frameWidth": 159,
+      "frameHeight": 64,
+      "frames": 5,
+      "durationMsPerFrame": [
+        42,
+        46,
+        52,
+        55,
+        65
+      ],
+      "anchor": {
+        "x": 44,
+        "y": 26
+      },
+      "loop": false,
+      "panel": "wall-root",
+      "trigger": "contact",
+      "startMs": 750
+    },
+    {
+      "id": "warning-middle-course",
+      "file": "warning-middle-course.png",
+      "frameWidth": 95,
+      "frameHeight": 28,
+      "frames": 6,
+      "durationMsPerFrame": [
+        105,
+        84,
+        84,
+        89,
+        78,
+        85
+      ],
+      "anchor": {
+        "x": 6,
+        "y": 5
+      },
+      "loop": false,
+      "panel": "middle-course",
+      "trigger": "warning-start",
+      "startMs": 315,
+      "hideAtMs": 840
+    },
+    {
+      "id": "dust-middle-course",
+      "file": "dust-middle-course.png",
+      "frameWidth": 171,
+      "frameHeight": 66,
+      "frames": 5,
+      "durationMsPerFrame": [
+        42,
+        46,
+        52,
+        55,
+        65
+      ],
+      "anchor": {
+        "x": 44,
+        "y": 26
+      },
+      "loop": false,
+      "panel": "middle-course",
+      "trigger": "contact",
+      "startMs": 840
+    },
+    {
+      "id": "warning-front-course",
+      "file": "warning-front-course.png",
+      "frameWidth": 109,
+      "frameHeight": 29,
+      "frames": 6,
+      "durationMsPerFrame": [
+        105,
+        84,
+        84,
+        89,
+        78,
+        85
+      ],
+      "anchor": {
+        "x": 6,
+        "y": 5
+      },
+      "loop": false,
+      "panel": "front-course",
+      "trigger": "warning-start",
+      "startMs": 405,
+      "hideAtMs": 930
+    },
+    {
+      "id": "dust-front-course",
+      "file": "dust-front-course.png",
+      "frameWidth": 185,
+      "frameHeight": 67,
+      "frames": 5,
+      "durationMsPerFrame": [
+        42,
+        46,
+        52,
+        55,
+        65
+      ],
+      "anchor": {
+        "x": 44,
+        "y": 26
+      },
+      "loop": false,
+      "panel": "front-course",
+      "trigger": "contact",
+      "startMs": 930
+    },
+    {
+      "id": "warning-impact-cap",
+      "file": "warning-impact-cap.png",
+      "frameWidth": 123,
+      "frameHeight": 35,
+      "frames": 6,
+      "durationMsPerFrame": [
+        113,
+        90,
+        90,
+        96,
+        84,
+        92
+      ],
+      "anchor": {
+        "x": 6,
+        "y": 5
+      },
+      "loop": false,
+      "panel": "impact-cap",
+      "trigger": "warning-start",
+      "startMs": 555,
+      "hideAtMs": 1120
+    },
+    {
+      "id": "dust-impact-cap",
+      "file": "dust-impact-cap.png",
+      "frameWidth": 285,
+      "frameHeight": 104,
+      "frames": 8,
+      "durationMsPerFrame": [
+        50,
+        55,
+        65,
+        70,
+        80,
+        95,
+        115,
+        150
+      ],
+      "anchor": {
+        "x": 87,
+        "y": 47
+      },
+      "loop": false,
+      "panel": "impact-cap",
+      "trigger": "contact",
+      "startMs": 1120
+    },
+    {
+      "id": "impact-stone-chips",
+      "file": "impact-stone-chips.png",
+      "frameWidth": 226,
+      "frameHeight": 77,
+      "frames": 7,
+      "durationMsPerFrame": [
+        45,
+        50,
+        55,
+        60,
+        65,
+        75,
+        90
+      ],
+      "anchor": {
+        "x": 57,
+        "y": 38
+      },
+      "loop": false,
+      "panel": "impact-cap",
+      "trigger": "contact",
+      "startMs": 1120
+    },
+    {
+      "id": "impact-floor-cracks",
+      "file": "impact-floor-cracks.png",
+      "frameWidth": 211,
+      "frameHeight": 50,
+      "frames": 7,
+      "durationMsPerFrame": [
+        75,
+        90,
+        160,
+        170,
+        150,
+        100,
+        80
+      ],
+      "anchor": {
+        "x": 50,
+        "y": 4
+      },
+      "loop": false,
+      "panel": "impact-cap",
+      "trigger": "contact",
+      "startMs": 1120
+    },
+    {
+      "id": "impact-ring",
+      "file": "impact-ring.png",
+      "frameWidth": 195,
+      "frameHeight": 44,
+      "frames": 5,
+      "durationMsPerFrame": [
+        35,
+        40,
+        45,
+        50,
+        65
+      ],
+      "anchor": {
+        "x": 42,
+        "y": 11
+      },
+      "loop": false,
+      "panel": "impact-cap",
+      "trigger": "contact",
+      "startMs": 1120
+    }
+  ]
+}

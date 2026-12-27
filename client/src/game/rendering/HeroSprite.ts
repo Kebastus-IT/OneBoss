@@ -43,6 +43,13 @@ export function updateHero(sprite: Phaser.GameObjects.Sprite, player: Player) {
     .setVisible(player.active)
     .setAlpha(player.hp > 0 ? 1 : 0.35)
 
+  // Three red flashes follow the server's hit window, even when a hero stands still.
+  if (player.hit && Math.ceil(player.hit.remainingMs / 100) % 2 === 0) {
+    sprite.setTint(0xff4545)
+  } else {
+    sprite.clearTint()
+  }
+
   if (moving) {
     // Keep the current animation running across server updates.
     sprite.setFlipX(false).play(`${hero}-walk-${facing}`, true)

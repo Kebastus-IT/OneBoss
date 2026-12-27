@@ -4,6 +4,7 @@ import arrowUrl from '../assets/projectiles/oneboss_arrow_v1_sheet.png'
 import pulse0Url from '../assets/projectiles/pulse-0.png'
 import pulse1Url from '../assets/projectiles/pulse-1.png'
 import { preloadHeroes, createWalkAnimations, updateHero } from '../rendering/HeroSprite'
+import { aimWeapon, createWeapon, preloadWeapons } from '../rendering/WeaponSprite'
 import { GameInput } from '../input/GameInput'
 import { BossPreview } from '../rendering/BossPreview'
 import { MatchClient, type ArenaEntry, type Player, type CombatState } from '../network/MatchClient'
@@ -17,7 +18,7 @@ const textures = {
 export class ArenaScene extends Phaser.Scene {
   private controls!: GameInput
   private match!: MatchClient
-  private players = new Map<string, Phaser.GameObjects.Sprite>()
+  private players = new Map<string, { body: Phaser.GameObjects.Sprite, weapon: Phaser.GameObjects.Image }>()
   private arrows = new Map<string, Phaser.GameObjects.Image>()
   private pulses = new Map<string, Phaser.GameObjects.Image>()
   private boss?: BossPreview
@@ -48,6 +49,7 @@ export class ArenaScene extends Phaser.Scene {
     this.load.image(textures.pulse[0], pulse0Url)
     this.load.image(textures.pulse[1], pulse1Url)
     preloadHeroes(this)
+    preloadWeapons(this)
   }
 
   create() {
@@ -123,22 +125,26 @@ export class ArenaScene extends Phaser.Scene {
     // Keep the waiting player's last view still until they choose to join.
     if (!this.localActive) return
     const present = new Set(players.map(player => player.id))
-    for (const [id, sprite] of this.players) {
+    for (const [id, hero] of this.players) {
       if (!present.has(id)) {
-        sprite.destroy()
+        hero.body.destroy()
+        hero.weapon.destroy()
         this.players.delete(id)
       }
     }
     for (const player of players) {
-      let sprite = this.players.get(player.id)
-      if (!sprite) {
+      let hero = this.players.get(player.id)
+      if (!hero) {
         // The exports anchor every pose at the bottom center of the 32px frame.
-        sprite = this.add.sprite(player.x, player.y, 'archer-idle-right').setOrigin(0.5, 1)
-        this.players.set(player.id, sprite)
+        const body = this.add.sprite(player.x, player.y, 'archer-idle-right').setOrigin(0.5, 1).setDepth(2)
+        hero = { body, weapon: createWeapon(this, player.hero) }
+        this.players.set(player.id, hero)
         // Keep extra room above the hero for attacks coming from the wall.
-        if (player.id === ownId) this.cameras.main.startFollow(sprite, true, 1, 1, 0, 40)
+        if (player.id === ownId) this.cameras.main.startFollow(body, true, 1, 1, 0, 40)
       }
-      updateHero(sprite, player)
+      updateHero(hero.body, player)
+      hero.weapon.setPosition(player.grip.x, player.grip.y).setVisible(player.active).setAlpha(hero.body.alpha)
+      if (player.id !== ownId) aimWeapon(hero.weapon, player.aimX, player.aimY)
       if (player.id === ownId) {
         this.localHp = player.hp
         this.localActive = player.active
@@ -153,7 +159,7 @@ export class ArenaScene extends Phaser.Scene {
     if (this.countdown !== 0 || this.outcome !== 'playing' || !this.localActive || this.localHp <= 0 || !pointer.leftButtonDown()) return
     const local = this.ownId && this.players.get(this.ownId)
     if (!local) return
-    const aim = this.controls.aimFrom(local.x, local.y - 16).normalize()
+    const aim = this.controls.aimFrom(local.weapon.x, local.weapon.y).normalize()
     this.match.fire(aim.x, aim.y)
   }
 
@@ -197,7 +203,7 @@ export class ArenaScene extends Phaser.Scene {
     this.boss ??= new BossPreview(this, state.boss)
     this.boss.showSlam(state.slam)
     const local = this.ownId && this.players.get(this.ownId)
-    if (local) this.boss.warnAboutPellets(this.cameras.main, local, state.pulses)
+    if (local) this.boss.warnAboutPellets(this.cameras.main, local.body, state.pulses)
     this.bossHealth.setText(`Boss HP: ${state.bossHp}`)
   }
 
@@ -225,13 +231,16 @@ export class ArenaScene extends Phaser.Scene {
       this.lastPing = time
       this.match.ping()
     }
-    if (time - this.lastSend < 50) return
-    this.lastSend = time
     const local = this.ownId && this.players.get(this.ownId)
-    if (!local || !this.localActive || this.countdown !== 0) return
+    if (!local || !this.localActive || this.localHp <= 0) return
+    // Aim locally every frame. Other players receive the direction at the input rate.
+    const aim = this.controls.aimFrom(local.weapon.x, local.weapon.y).normalize()
+    aimWeapon(local.weapon, aim.x, aim.y)
+    if (this.countdown !== 0 || time - this.lastSend < 50) return
+    this.lastSend = time
     const movement = document.hasFocus() ? this.controls.movement() : new Phaser.Math.Vector2()
-    const aim = this.controls.aimFrom(local.x, local.y - 16).normalize()
-    this.match.send({ x: movement.x, y: movement.y, aimX: aim.x, aimY: aim.y })
+    const lookX = this.controls.aimFrom(local.body.x, local.body.y).x
+    this.match.send({ x: movement.x, y: movement.y, aimX: aim.x, aimY: aim.y, lookX })
   }
 }
 

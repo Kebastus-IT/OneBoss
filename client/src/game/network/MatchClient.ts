@@ -2,7 +2,20 @@
 import { GAME_SERVER_URL } from '../../lib/gameServer.js'
 
 export type ArenaEntry = { arenaId: string, ticket: string }
-export type Player = { id: string, username?: string, hero: 'archer' | 'warrior' | 'druid', x: number, y: number, facing: 'left' | 'right', moving: boolean, hp: number, active: boolean }
+export type Player = {
+  id: string
+  username?: string
+  hero: 'archer' | 'warrior' | 'druid'
+  x: number
+  y: number
+  facing: 'left' | 'right'
+  moving: boolean
+  hp: number
+  active: boolean
+  grip: { x: number, y: number }
+  aimX: number
+  aimY: number
+}
 export type Arrow = { id: string, x: number, y: number, dx: number, dy: number }
 export type CombatState = {
   countdown: number | null
@@ -14,7 +27,7 @@ export type CombatState = {
   outcome: 'playing' | 'victory' | 'defeat'
   runId: number
 }
-export type PlayerInput = { x: number, y: number, aimX: number, aimY: number }
+export type PlayerInput = { x: number, y: number, aimX: number, aimY: number, lookX: number }
 
 export class MatchClient {
   private room?: Room

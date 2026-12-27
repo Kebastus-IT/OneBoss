@@ -7,6 +7,18 @@ export const ARENA = { width: 896, height: 448 };
 export const FLOOR = { left: 80, right: 816, top: 136, bottom: 420 };
 export const BOSS = { left: 396, right: 500, top: 32, bottom: 96 };
 
+// Hand positions relative to the bottom center of each 32px body frame.
+const HANDS = {
+  archer: { left: -9.5, right: 9.5, height: 8.5 },
+  warrior: { left: -6.5, right: 6.5, height: 8.5 },
+  druid: { left: -6.5, right: 6.5, height: 9.5 },
+};
+
+export function weaponGrip(player) {
+  const hand = HANDS[player.hero];
+  return { x: player.x + hand[player.facing], y: player.y - hand.height };
+}
+
 export function outsideArena(x, y) {
   return x < 0 || x > ARENA.width || y < 0 || y > ARENA.height;
 }

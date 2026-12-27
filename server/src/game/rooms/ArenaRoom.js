@@ -1,7 +1,7 @@
 ﻿import { matchMaker, Room } from '@colyseus/core';
 import { readArenaTicket } from '../roomTicket.js';
 import { BOSS_MAX_HP, SHOT_DAMAGE, SHOT_SPEED, SHOT_COOLDOWN_MS, hitsBoss,
-  ARENA, FLOOR, BOSS, outsideArena, SLAM_FIRST_MS, SLAM_INTERVAL_MS, SLAM_IMPACT_MS,
+  ARENA, FLOOR, BOSS, weaponGrip, outsideArena, SLAM_FIRST_MS, SLAM_INTERVAL_MS, SLAM_IMPACT_MS,
   SLAM_DURATION_MS, SLAM_WIDTH, SLAM_Y, SLAM_DAMAGE, PULSE_ANGLES,
   PULSE_SPEED, PULSE_DAMAGE, PLAYER_MAX_HP, hitsPlayer } from '../rules/combat.js';
 
@@ -54,7 +54,7 @@ export class ArenaRoom extends Room {
 
   newPlayer(index) {
     return { x: ARENA.width / 2 + (index - 2) * 32, y: 184, hitUntil: 0,
-      moveX: 0, moveY: 0, moving: false, facing: 'right', hp: PLAYER_MAX_HP, active: true, lastInput: Date.now(), lastShot: 0 };
+      moveX: 0, moveY: 0, aimX: 0, aimY: -1, moving: false, facing: 'right', hp: PLAYER_MAX_HP, active: true, lastInput: Date.now(), lastShot: 0 };
   }
 
   startSlam() {
@@ -138,7 +138,7 @@ export class ArenaRoom extends Room {
       if (length === 0 || now - player.lastShot < SHOT_COOLDOWN_MS) return;
       player.lastShot = now;
       const id = String(this.nextArrowId++);
-      this.arrows.set(id, { id, x: player.x, y: player.y - 16, dx: x / length, dy: y / length });
+      this.arrows.set(id, { id, ...weaponGrip(player), dx: x / length, dy: y / length });
     });
     this.onMessage('input', (client, input) => {
       const player = this.players.get(client.sessionId);
@@ -148,8 +148,18 @@ export class ArenaRoom extends Room {
       const length = Math.hypot(x, y);
       player.moveX = length > 1 ? x / length : x;
       player.moveY = length > 1 ? y / length : y;
-      // Walk in the direction of travel. When idle, turn toward the cursor.
-      const direction = player.moveX || (player.moveY ? 0 : input.aimX);
+      // The weapon can point away from the direction of travel.
+      if (Number.isFinite(input.aimX) && Number.isFinite(input.aimY)) {
+        const aimX = clamp(input.aimX, -1, 1);
+        const aimY = clamp(input.aimY, -1, 1);
+        const aimLength = Math.hypot(aimX, aimY);
+        if (aimLength > 0) {
+          player.aimX = aimX / aimLength;
+          player.aimY = aimY / aimLength;
+        }
+      }
+      // Look from the body center so the hand switching sides cannot flip the body back.
+      const direction = player.moveX || (player.moveY ? 0 : input.lookX ?? input.aimX);
       if (Number.isFinite(direction) && direction !== 0) {
         player.facing = direction < 0 ? 'left' : 'right';
       }
@@ -215,7 +225,8 @@ export class ArenaRoom extends Room {
       }
       const currentSlam = this.slamStartedAt === null ? null : this.elapsedMs - this.slamStartedAt;
       this.broadcast('players', Array.from(this.players, ([id, p]) => ({ id, username: p.username, hero: p.hero,
-        x: p.x, y: p.y, facing: p.facing, moving: p.moving, hp: p.hp, active: p.active })));
+        x: p.x, y: p.y, facing: p.facing, moving: p.moving, hp: p.hp, active: p.active,
+        grip: weaponGrip(p), aimX: p.aimX, aimY: p.aimY })));
       this.broadcast('combat', { arrows: Array.from(this.arrows.values()), bossHp: this.bossHp,
         pulses: Array.from(this.pulses.values()),
         countdown: this.countdownMs === null ? null : Math.ceil(this.countdownMs / 1000),

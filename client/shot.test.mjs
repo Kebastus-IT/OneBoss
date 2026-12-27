@@ -43,8 +43,8 @@ test('one archer shot reaches both players and deals 10 damage', async t => {
   // Aim from the bow toward the center of the boss in arena coordinates.
   const player = shooterView.players.find(p => p.id === shooter.sessionId)
   const { left, right, top, bottom } = shooterView.boss
-  const dx = (left + right) / 2 - player.x
-  const dy = (top + bottom) / 2 - (player.y - 16)
+  const dx = (left + right) / 2 - player.grip.x
+  const dy = (top + bottom) / 2 - player.grip.y
   const distance = Math.hypot(dx, dy)
   shooter.send('fire', { x: dx / distance, y: dy / distance })
 

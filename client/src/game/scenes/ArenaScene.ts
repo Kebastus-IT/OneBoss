@@ -10,6 +10,7 @@ import { drawPollen } from '../rendering/Pollen'
 import { GameInput } from '../input/GameInput'
 import { BossPreview } from '../rendering/BossPreview'
 import { CombatMeters } from '../rendering/CombatMeters'
+import { ArenaAudio } from '../audio/ArenaAudio'
 import { MatchClient, type ArenaEntry, type ArenaResult, type Player, type CombatState } from '../network/MatchClient'
 
 const textures = {
@@ -28,6 +29,7 @@ export class ArenaScene extends Phaser.Scene {
     heal: Phaser.GameObjects.Text
     label: Phaser.GameObjects.Text
     alive: boolean
+    player: Player
     swing?: SwordSwing
   }>()
   private projectiles = new Map<string, Phaser.GameObjects.Image | Phaser.GameObjects.Graphics>()
@@ -39,6 +41,7 @@ export class ArenaScene extends Phaser.Scene {
   private localHp = 100
   private localActive = true
   private meters!: CombatMeters
+  private audio!: ArenaAudio
   private result!: Phaser.GameObjects.Text
   private retryButton!: Phaser.GameObjects.Text
   private outcome: CombatState['outcome'] = 'playing'
@@ -65,6 +68,7 @@ export class ArenaScene extends Phaser.Scene {
 
   preload() {
     BossPreview.preload(this)
+    ArenaAudio.preload(this)
     this.load.image(textures.room, roomUrl)
     this.load.image(textures.arrow, arrowUrl)
     this.load.image(textures.pulse[0], pulse0Url)
@@ -105,6 +109,7 @@ export class ArenaScene extends Phaser.Scene {
       padding: { x: 4, y: 2 },
     }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(100).setVisible(false)
     this.meters = new CombatMeters(this)
+    this.audio = new ArenaAudio(this.sound)
     this.result = this.add.text(200, 95, '', {
       fontFamily: 'monospace', fontSize: '18px', color: '#ffffff', backgroundColor: '#202028',
     }).setOrigin(0.5).setScrollFactor(0).setDepth(100).setVisible(false)
@@ -124,6 +129,7 @@ export class ArenaScene extends Phaser.Scene {
       this.input.off('pointerdown', this.fire, this)
       this.events.off('shutdown', disconnect)
       this.events.off('destroy', disconnect)
+      this.audio.stop()
       this.match.close()
     }
     this.events.once('shutdown', disconnect)
@@ -132,6 +138,7 @@ export class ArenaScene extends Phaser.Scene {
       (players, ownId) => { if (!this.stopped) this.renderPlayers(players, ownId) },
       () => {
         if (this.stopped) return
+        this.audio.stop()
         this.meters.showAbility()
         this.status.setText(this.arena ? 'Disconnected. Return to the room to rejoin.' : 'Disconnected. Leave and rejoin to retry.')
       },
@@ -187,10 +194,11 @@ export class ArenaScene extends Phaser.Scene {
         const label = this.add.text(0, 0, player.username || `${player.hero} ${index + 1}`, {
           fontFamily: 'monospace', fontSize: '8px', color: '#ffffff', stroke: '#24151c', strokeThickness: 2,
         }).setOrigin(0.5, 0).setDepth(8)
-        hero = { body, damage, heal, label, alive: false, weapon: createWeapon(this, player.hero) }
+        hero = { body, damage, heal, label, player, alive: false, weapon: createWeapon(this, player.hero) }
         if (player.hero === 'warrior') hero.swing = new SwordSwing(this)
         this.players.set(player.id, hero)
       }
+      hero.player = player
       hero.alive = player.active && player.hp > 0
       hero.label.setPosition(Math.round(player.x), Math.round(player.y) + 9)
         .setVisible(player.active).setAlpha(hero.alive ? 1 : 0.55)
@@ -267,6 +275,8 @@ export class ArenaScene extends Phaser.Scene {
     const playing = this.countdown === 0 && this.outcome === 'playing'
     this.meters.showAbility(playing ? this.localPlayer : undefined)
     if (!this.localActive) return
+    const listener = this.followedId && this.players.get(this.followedId)
+    if (listener) this.audio.sync(state, listener.player, this.time.now)
     this.renderGroves(state.groves)
     this.renderAttacks(state)
     const pulseIds = new Set(state.pulses.map(pulse => pulse.id))
@@ -286,8 +296,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     this.boss ??= new BossPreview(this, state.boss, !this.arena && import.meta.env.DEV)
     this.boss.showAttack(state.attack, this.time.now)
-    const followed = this.followedId && this.players.get(this.followedId)
-    if (followed) this.boss.warnAboutPellets(this.cameras.main, followed.body, state.pulses)
+    if (listener) this.boss.warnAboutPellets(this.cameras.main, listener.body, state.pulses)
     this.meters.showBoss(state)
   }
 

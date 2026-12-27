@@ -5,7 +5,7 @@ import { BOSS_MAX_HP, HERO_STATS, hitsBoss, swordHitsBoss,
   ARENA, FLOOR, BOSS, weaponGrip, outsideArena, ARROW_VOLLEY, SHIELD, damagePlayer, GROVE, healInGrove, SLAM_FIRST_MS, SLAM_INTERVAL_MS,
   BITE_ZONE, BITE_DAMAGE, BITE_COOLDOWN_MS, inBiteZone,
   slamLanes, SLAM_DAMAGE, PULSE_ANGLES,
-  PULSE_SPEED, PULSE_DAMAGE, hitsPlayer, SWING_CONTACT_MS, SWING_DURATION_MS } from '../rules/combat.js';
+  PULSE_SPEED, PULSE_DAMAGE, hitsPlayer, SWING_CUT_MS, SWING_CONTACT_MS, SWING_DURATION_MS } from '../rules/combat.js';
 
 const Q_COOLDOWNS = {
   archer: ARROW_VOLLEY.cooldownMs,
@@ -23,6 +23,8 @@ export class ArenaRoom extends Room {
   players = new Map();
   projectiles = new Map();
   nextProjectileId = 0;
+  sounds = [];
+  nextSoundId = 0;
   bossHp = BOSS_MAX_HP;
   pulses = new Map();
   groves = new Set();
@@ -43,6 +45,7 @@ export class ArenaRoom extends Room {
 
   resetRun(requesterId) {
     this.runId++;
+    this.sounds.length = 0;
     this.outcome = 'playing';
     this.bossHp = BOSS_MAX_HP;
     this.projectiles.clear();
@@ -71,16 +74,28 @@ export class ArenaRoom extends Room {
     };
   }
 
+  // One-shot events are sent with the next snapshot, even for hits that end the fight.
+  cue(key, x) {
+    this.sounds.push({ id: this.nextSoundId++, key, x });
+  }
+
+  hitPlayer(player, damage) {
+    if (!damagePlayer(player, damage, this.elapsedMs)) return false;
+    this.cue(player.hp === 0 ? 'player_fall' : 'player_hurt', player.x);
+    return true;
+  }
+
   basicAttack(player, dx, dy) {
     const stats = HERO_STATS[player.hero];
     if (this.elapsedMs < player.nextAttackAt) return;
     player.nextAttackAt = this.elapsedMs + stats.cooldownMs;
     if (stats.attack === 'sword') {
-      player.swing = { angle: Math.atan2(dy, dx), startedAt: this.elapsedMs, contacted: false };
+      player.swing = { angle: Math.atan2(dy, dx), startedAt: this.elapsedMs, cut: false, contacted: false };
       return;
     }
 
     this.launchProjectile(player, dx, dy, stats.damage);
+    if (stats.attack === 'arrow') this.cue('bow_loose', player.x);
   }
 
   launchProjectile(player, dx, dy, damage) {
@@ -107,7 +122,11 @@ export class ArenaRoom extends Room {
   updateGroves() {
     for (const grove of this.groves) {
       if (this.elapsedMs < grove.nextHealAt) continue;
-      for (const player of this.players.values()) healInGrove(player, grove, this.elapsedMs);
+      let healed = false;
+      for (const player of this.players.values()) {
+        if (healInGrove(player, grove, this.elapsedMs)) healed = true;
+      }
+      if (healed) this.cue('bloom_heal', grove.x);
       grove.nextHealAt += GROVE.intervalMs;
       if (grove.nextHealAt > grove.expiresAt) this.groves.delete(grove);
     }
@@ -137,6 +156,8 @@ export class ArenaRoom extends Room {
       const angle = direction + offset;
       this.launchProjectile(player, Math.cos(angle), Math.sin(angle), ARROW_VOLLEY.damage);
     }
+    // Five arrows leave together, so each batch makes one release sound.
+    this.cue('bow_loose', player.x);
     player.volley.remaining--;
     player.volley.nextAt += ARROW_VOLLEY.intervalMs;
     if (!player.volley.remaining) player.volley = null;
@@ -160,6 +181,10 @@ export class ArenaRoom extends Room {
       player.swing = null;
       return;
     }
+    if (!swing.cut && elapsed >= SWING_CUT_MS) {
+      swing.cut = true;
+      this.cue('sword_cut', player.x);
+    }
     if (swing.contacted || elapsed < SWING_CONTACT_MS) return;
 
     // Use the warrior's position at contact, with the direction locked at wind-up.
@@ -167,6 +192,7 @@ export class ArenaRoom extends Room {
     const { damage, reach, halfAngle } = HERO_STATS.warrior;
     if (swordHitsBoss(weaponGrip(player), swing.angle, reach, halfAngle)) {
       this.bossHp = Math.max(0, this.bossHp - damage);
+      this.cue('sword_hit', player.x);
     }
   }
 
@@ -186,7 +212,7 @@ export class ArenaRoom extends Room {
   impactBite() {
     // Anyone still in reach at contact can be hit, including late arrivals.
     for (const player of this.players.values()) {
-      if (inBiteZone(player)) damagePlayer(player, BITE_DAMAGE, this.elapsedMs);
+      if (inBiteZone(player)) this.hitPlayer(player, BITE_DAMAGE);
     }
   }
 
@@ -204,9 +230,10 @@ export class ArenaRoom extends Room {
   impactSlam(lanes) {
     for (const player of this.players.values()) {
       if (lanes.some(lane => Math.abs(player.x - lane.x) <= lane.width / 2)) {
-        damagePlayer(player, SLAM_DAMAGE, this.elapsedMs);
+        this.hitPlayer(player, SLAM_DAMAGE);
       }
     }
+    this.cue('pellet_fire', lanes.length === 1 ? lanes[0].x : ARENA.width / 2);
     for (const lane of lanes) {
       for (const angle of PULSE_ANGLES) {
         const id = String(this.nextPulseId++);
@@ -345,6 +372,9 @@ export class ArenaRoom extends Room {
           const nextY = shot.y + shot.dy * shot.speed * seconds;
           if (hitsBoss(shot.x, shot.y, nextX, nextY)) {
             this.bossHp = Math.max(0, this.bossHp - shot.damage);
+            if (shot.kind === 'arrow' && !this.sounds.some(sound => sound.key === 'arrow_hit')) {
+              this.cue('arrow_hit', nextX);
+            }
             this.projectiles.delete(id);
           } else if (outsideArena(nextX, nextY)) {
             this.projectiles.delete(id);
@@ -360,7 +390,7 @@ export class ArenaRoom extends Room {
           for (const player of this.players.values()) {
             if (!hitsPlayer(pulse.x, pulse.y, nextX, nextY, player.x, player.y - 2)) continue;
             // A pellet passes through an invulnerable hero and can still hit a teammate.
-            hit = damagePlayer(player, PULSE_DAMAGE, this.elapsedMs);
+            hit = this.hitPlayer(player, PULSE_DAMAGE);
             if (hit) break;
           }
           if (hit || outsideArena(nextX, nextY)) {
@@ -391,6 +421,7 @@ export class ArenaRoom extends Room {
       })));
       this.broadcast('combat', { projectiles: Array.from(this.projectiles.values()),
         bossHp: this.bossHp, bossMaxHp: BOSS_MAX_HP,
+        sounds: this.sounds.splice(0),
         pulses: Array.from(this.pulses.values()),
         groves: Array.from(this.groves, grove => ({
           x: grove.x, y: grove.y, radius: GROVE.radius,

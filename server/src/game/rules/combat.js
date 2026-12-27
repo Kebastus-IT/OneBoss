@@ -20,6 +20,7 @@ export function healInGrove(player, grove, elapsedMs) {
   player.lastHeal = Math.min(player.maxHp - player.hp, GROVE.healing);
   player.hp += player.lastHeal;
   player.healUntil = elapsedMs + 400;
+  return true;
 }
 
 const HIT_IMMUNITY_MS = 600;
@@ -43,6 +44,7 @@ export function damagePlayer(player, damage, elapsedMs) {
 }
 
 // The six sword poses total 490 ms. Contact starts on the fourth pose.
+export const SWING_CUT_MS = 210;
 export const SWING_CONTACT_MS = 250;
 export const SWING_DURATION_MS = 490;
 

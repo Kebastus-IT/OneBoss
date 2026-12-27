@@ -37,7 +37,14 @@ type BossAttack = {
   | { kind: 'bite', target: AttackZone }
 )
 
+export type SoundEvent = {
+  id: number
+  key: 'bow_loose' | 'arrow_hit' | 'sword_cut' | 'sword_hit' | 'player_hurt' | 'player_fall' | 'bloom_heal' | 'pellet_fire'
+  x: number
+}
+
 export type CombatState = {
+  sounds: SoundEvent[]
   countdown: number | null
   projectiles: Projectile[]
   pulses: MovingObject[]

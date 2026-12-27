@@ -81,11 +81,6 @@ export default function HeroPicker({ roomKit, picked, locked, onPick }) {
           <span className="visually-hidden">Q: </span>
           {shown.q}
         </p>
-        <KitSprite sheet={ROOM_KIT} id="key_e" at={R.e.icon} />
-        <p className="kit-text room-caps" style={at(R.e.text)}>
-          <span className="visually-hidden">E: </span>
-          {shown.e}
-        </p>
       </div>
     </>
   )

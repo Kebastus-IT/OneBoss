@@ -1,7 +1,7 @@
 ﻿import { matchMaker, Room } from '@colyseus/core';
 import { readArenaTicket } from '../roomTicket.js';
 import { BOSS_MAX_HP, HERO_STATS, hitsBoss, swordHitsBoss,
-  ARENA, FLOOR, BOSS, weaponGrip, outsideArena, SLAM_FIRST_MS, SLAM_INTERVAL_MS, SLAM_IMPACT_MS,
+  ARENA, FLOOR, BOSS, weaponGrip, outsideArena, ARROW_VOLLEY, SHIELD, damagePlayer, GROVE, healInGrove, SLAM_FIRST_MS, SLAM_INTERVAL_MS, SLAM_IMPACT_MS,
   SLAM_DURATION_MS, SLAM_WIDTH, SLAM_Y, SLAM_DAMAGE, PULSE_ANGLES,
   PULSE_SPEED, PULSE_DAMAGE, hitsPlayer, SWING_CONTACT_MS, SWING_DURATION_MS } from '../rules/combat.js';
 
@@ -17,6 +17,7 @@ export class ArenaRoom extends Room {
   nextProjectileId = 0;
   bossHp = BOSS_MAX_HP;
   pulses = new Map();
+  groves = new Set();
   nextPulseId = 0;
   // null waits for the party, a positive value counts down, zero allows combat.
   countdownMs = 0;
@@ -39,6 +40,7 @@ export class ArenaRoom extends Room {
     this.bossHp = BOSS_MAX_HP;
     this.projectiles.clear();
     this.pulses.clear();
+    this.groves.clear();
     this.elapsedMs = 0;
     this.nextSlamAt = SLAM_FIRST_MS;
     this.nextTarget = 0;
@@ -57,7 +59,8 @@ export class ArenaRoom extends Room {
       hero, maxHp, hp: maxHp, speed, active: true,
       x: ARENA.width / 2 + (index - 2) * 32, y: 184,
       moveX: 0, moveY: 0, aimX: 0, aimY: -1, moving: false, facing: 'right',
-      hitUntil: 0, lastInput: Date.now(), nextAttackAt: 0, swing: null,
+      hitUntil: 0, lastInput: Date.now(), nextAttackAt: 0,
+      nextAbilityAt: 0, shieldUntil: 0, healUntil: 0, volley: null, swing: null,
     };
   }
 
@@ -70,10 +73,76 @@ export class ArenaRoom extends Room {
       return;
     }
 
+    this.launchProjectile(player, dx, dy, stats.damage);
+  }
+
+  launchProjectile(player, dx, dy, damage) {
+    const stats = HERO_STATS[player.hero];
     const id = String(this.nextProjectileId++);
     this.projectiles.set(id, {
-      id, kind: stats.attack, ...weaponGrip(player), dx, dy, speed: stats.projectileSpeed, damage: stats.damage,
+      id, kind: stats.attack, ...weaponGrip(player), dx, dy, speed: stats.projectileSpeed, damage,
     });
+  }
+
+  castGrove(player, target) {
+    if (player.hero !== 'druid' || this.elapsedMs < player.nextAbilityAt) return;
+    if (!Number.isFinite(target?.x) || !Number.isFinite(target?.y) || outsideArena(target.x, target.y)) return;
+
+    player.nextAbilityAt = this.elapsedMs + GROVE.cooldownMs;
+    this.groves.add({
+      x: clamp(target.x, FLOOR.left, FLOOR.right),
+      y: clamp(target.y, FLOOR.top, FLOOR.bottom),
+      nextHealAt: this.elapsedMs + GROVE.intervalMs,
+      expiresAt: this.elapsedMs + GROVE.durationMs,
+    });
+  }
+
+  updateGroves() {
+    for (const grove of this.groves) {
+      if (this.elapsedMs < grove.nextHealAt) continue;
+      for (const player of this.players.values()) healInGrove(player, grove, this.elapsedMs);
+      grove.nextHealAt += GROVE.intervalMs;
+      if (grove.nextHealAt > grove.expiresAt) this.groves.delete(grove);
+    }
+  }
+
+  activateShield(player) {
+    if (player.hero !== 'warrior' || this.elapsedMs < player.nextAbilityAt) return;
+    player.shieldUntil = this.elapsedMs + SHIELD.durationMs;
+    player.nextAbilityAt = this.elapsedMs + SHIELD.cooldownMs;
+  }
+
+  startVolley(player, aim) {
+    if (player.hero !== 'archer' || this.elapsedMs < player.nextAbilityAt) return;
+    if (!Number.isFinite(aim?.x) || !Number.isFinite(aim?.y) || (!aim.x && !aim.y)) return;
+
+    player.nextAbilityAt = this.elapsedMs + ARROW_VOLLEY.cooldownMs;
+    player.volley = { remaining: ARROW_VOLLEY.batches, nextAt: this.elapsedMs };
+    const direction = Math.atan2(aim.y, aim.x);
+    player.aimX = Math.cos(direction);
+    player.aimY = Math.sin(direction);
+    this.fireBatch(player);
+  }
+
+  fireBatch(player) {
+    const direction = Math.atan2(player.aimY, player.aimX);
+    for (const offset of ARROW_VOLLEY.offsets) {
+      const angle = direction + offset;
+      this.launchProjectile(player, Math.cos(angle), Math.sin(angle), ARROW_VOLLEY.damage);
+    }
+    player.volley.remaining--;
+    player.volley.nextAt += ARROW_VOLLEY.intervalMs;
+    if (!player.volley.remaining) player.volley = null;
+  }
+
+  updateVolley(player) {
+    if (!player.volley) return;
+    if (!player.active || player.hp <= 0) {
+      player.volley = null;
+      return;
+    }
+    // Each batch uses the current grip and aim, so the Archer can steer between shots.
+    if (this.elapsedMs >= player.volley.nextAt) this.fireBatch(player);
   }
 
   updateSwing(player) {
@@ -109,10 +178,9 @@ export class ArenaRoom extends Room {
     this.slamImpacted = true;
     for (const player of this.players.values()) {
       if (!player.active || player.hp <= 0 || Math.abs(player.x - this.slamX) > SLAM_WIDTH / 2) continue;
-      player.hp = Math.max(0, player.hp - SLAM_DAMAGE);
+      damagePlayer(player, SLAM_DAMAGE, this.elapsedMs);
       // The fan launches on impact. Don't count the same impact twice.
       player.hitUntil = this.elapsedMs + 400;
-      if (!player.hp) player.moveX = player.moveY = 0;
     }
     for (const angle of PULSE_ANGLES) {
       const id = String(this.nextPulseId++);
@@ -124,11 +192,15 @@ export class ArenaRoom extends Room {
     this.outcome = outcome;
     this.projectiles.clear();
     this.pulses.clear();
+    this.groves.clear();
     this.slamStartedAt = null;
     for (const player of this.players.values()) {
       player.moveX = player.moveY = 0;
       player.moving = false;
       player.swing = null;
+      player.volley = null;
+      player.shieldUntil = 0;
+      player.healUntil = 0;
     }
 
     if (this.lobbyId) this.returnToLobby(outcome);
@@ -165,6 +237,21 @@ export class ArenaRoom extends Room {
     });
     this.onMessage('ping', (client, sentAt) => {
       if (typeof sentAt === 'number' && Number.isFinite(sentAt)) client.send('pong', sentAt);
+    });
+    this.onMessage('grove', (client, target) => {
+      const player = this.players.get(client.sessionId);
+      if (!this.canPlay || !player?.active || player.hp <= 0) return;
+      this.castGrove(player, target);
+    });
+    this.onMessage('shield', client => {
+      const player = this.players.get(client.sessionId);
+      if (!this.canPlay || !player?.active || player.hp <= 0) return;
+      this.activateShield(player);
+    });
+    this.onMessage('arrowVolley', (client, aim) => {
+      const player = this.players.get(client.sessionId);
+      if (!this.canPlay || !player?.active || player.hp <= 0) return;
+      this.startVolley(player, aim);
     });
     this.onMessage('fire', (client, aim) => {
       const player = this.players.get(client.sessionId);
@@ -219,6 +306,7 @@ export class ArenaRoom extends Room {
           player.x = x;
           player.y = y;
           this.updateSwing(player);
+          this.updateVolley(player);
         }
         if (this.slamStartedAt !== null && !this.slamImpacted && this.elapsedMs - this.slamStartedAt >= SLAM_IMPACT_MS) {
           this.impactSlam();
@@ -242,8 +330,7 @@ export class ArenaRoom extends Room {
           let hit = false;
           for (const player of this.players.values()) {
             if (player.active && player.hp > 0 && this.elapsedMs >= player.hitUntil && hitsPlayer(pulse.x, pulse.y, nextX, nextY, player.x, player.y - 2)) {
-              player.hp = Math.max(0, player.hp - PULSE_DAMAGE);
-              if (player.hp === 0) player.moveX = player.moveY = 0;
+              damagePlayer(player, PULSE_DAMAGE, this.elapsedMs);
               hit = true;
               break;
             }
@@ -255,6 +342,7 @@ export class ArenaRoom extends Room {
             pulse.y = nextY;
           }
         }
+        this.updateGroves();
         // If both sides reach zero in the same tick, the party wins.
         if (this.bossHp === 0) this.finishRun('victory');
         else if ([...this.players.values()].filter(player => player.active).every(player => player.hp === 0)) this.finishRun('defeat');
@@ -263,10 +351,17 @@ export class ArenaRoom extends Room {
       this.broadcast('players', Array.from(this.players, ([id, p]) => ({ id, username: p.username, hero: p.hero,
         x: p.x, y: p.y, facing: p.facing, moving: p.moving, hp: p.hp, maxHp: p.maxHp, active: p.active,
         grip: weaponGrip(p), aimX: p.aimX, aimY: p.aimY,
+        abilityCooldownMs: Math.max(0, p.nextAbilityAt - this.elapsedMs),
+        shieldMs: Math.max(0, p.shieldUntil - this.elapsedMs),
+        healing: p.healUntil > this.elapsedMs,
         swing: p.swing && { angle: p.swing.angle, reach: HERO_STATS.warrior.reach, elapsed: this.elapsedMs - p.swing.startedAt },
       })));
       this.broadcast('combat', { projectiles: Array.from(this.projectiles.values()), bossHp: this.bossHp,
         pulses: Array.from(this.pulses.values()),
+        groves: Array.from(this.groves, grove => ({
+          x: grove.x, y: grove.y, radius: GROVE.radius,
+          remainingMs: grove.expiresAt - this.elapsedMs,
+        })),
         countdown: this.countdownMs === null ? null : Math.ceil(this.countdownMs / 1000),
         boss: BOSS,
         slam: currentSlam !== null && currentSlam < SLAM_DURATION_MS ? {
@@ -331,6 +426,7 @@ export class ArenaRoom extends Room {
     }
 
     player.active = false;
+    player.volley = null;
     player.swing = null;
     player.moving = false;
     player.moveX = player.moveY = 0;

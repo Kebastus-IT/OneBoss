@@ -1,10 +1,12 @@
 ﻿import Phaser from 'phaser'
 
 export class GameInput {
+  private abilityKey: Phaser.Input.Keyboard.Key
   private keys: { W: Phaser.Input.Keyboard.Key, A: Phaser.Input.Keyboard.Key, S: Phaser.Input.Keyboard.Key, D: Phaser.Input.Keyboard.Key }
 
   constructor(private scene: Phaser.Scene) {
     this.keys = scene.input.keyboard!.addKeys('W,A,S,D') as typeof this.keys
+    this.abilityKey = scene.input.keyboard!.addKey('Q')
   }
 
   movement() {
@@ -18,12 +20,16 @@ export class GameInput {
     // normalize so the diagonal speed won't overlap.
   }
 
+  abilityPressed() {
+    return Phaser.Input.Keyboard.JustDown(this.abilityKey)
+  }
+
+  cursorWorld() {
+    return this.scene.input.activePointer.positionToCamera(this.scene.cameras.main) as Phaser.Math.Vector2
+  }
+
   aimFrom(x: number, y: number) {
-    const pointer = this.scene.input.activePointer
-    const worldPoint = pointer.positionToCamera(this.scene.cameras.main) as Phaser.Math.Vector2
-    // camera is the the whole world, we use it to decide where the pointer(cursor) is on.
-    return new Phaser.Math.Vector2(worldPoint.x - x, worldPoint.y - y)
-    // worldPoint.[] is where the cursor, [] by itself is where the archer.
-    // using that we can get the points from the archer towards the pointer.
+    const cursor = this.cursorWorld()
+    return new Phaser.Math.Vector2(cursor.x - x, cursor.y - y)
   }
 }

@@ -12,6 +12,9 @@ export type Player = {
   moving: boolean
   hp: number
   maxHp: number
+  abilityCooldownMs: number
+  shieldMs: number
+  healing: boolean
   active: boolean
   grip: { x: number, y: number }
   swing: { angle: number, reach: number, elapsed: number } | null
@@ -24,6 +27,7 @@ export type CombatState = {
   countdown: number | null
   projectiles: Projectile[]
   pulses: MovingObject[]
+  groves: { x: number, y: number, radius: number, remainingMs: number }[]
   bossHp: number
   boss: { left: number, right: number, top: number, bottom: number }
   slam: { x: number, y: number, width: number, top: number, bottom: number, elapsed: number, impactMs: number } | null
@@ -54,6 +58,18 @@ export class MatchClient {
     room.onMessage('combat', (state: CombatState) => onCombat(state))
     room.onMessage('pong', (sentAt: number) => onPing(Math.max(0, Math.round(performance.now() - sentAt))))
     room.onLeave(() => { if (!this.closed) onDisconnect() })
+  }
+
+  grove(x: number, y: number) {
+    this.room?.send('grove', { x, y })
+  }
+
+  shield() {
+    this.room?.send('shield')
+  }
+
+  arrowVolley(x: number, y: number) {
+    this.room?.send('arrowVolley', { x, y })
   }
 
   fire(x: number, y: number) {

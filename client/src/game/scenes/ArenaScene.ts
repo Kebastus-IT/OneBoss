@@ -27,6 +27,9 @@ export class ArenaScene extends Phaser.Scene {
   }>()
   private projectiles = new Map<string, Phaser.GameObjects.Image | Phaser.GameObjects.Graphics>()
   private pulses = new Map<string, Phaser.GameObjects.Image>()
+  private localPlayer?: Player
+  private shields!: Phaser.GameObjects.Graphics
+  private groves!: Phaser.GameObjects.Graphics
   private boss?: BossPreview
   private localHp = 100
   private localActive = true
@@ -63,6 +66,9 @@ export class ArenaScene extends Phaser.Scene {
     this.players.clear()
     this.projectiles.clear()
     this.pulses.clear()
+    this.localPlayer = undefined
+    this.shields = this.add.graphics().setDepth(4)
+    this.groves = this.add.graphics().setDepth(1)
     this.localHp = 100
     this.localActive = true
     this.outcome = 'playing'
@@ -124,6 +130,7 @@ export class ArenaScene extends Phaser.Scene {
   private renderPlayers(players: Player[], ownId: string) {
     this.ownId = ownId
     const localPlayer = players.find(player => player.id === ownId)
+    this.localPlayer = localPlayer
     if (localPlayer) {
       this.localHp = localPlayer.hp
       this.localActive = localPlayer.active
@@ -140,6 +147,7 @@ export class ArenaScene extends Phaser.Scene {
         this.players.delete(id)
       }
     }
+    this.shields.clear()
     for (const player of players) {
       let hero = this.players.get(player.id)
       if (!hero) {
@@ -152,6 +160,14 @@ export class ArenaScene extends Phaser.Scene {
         if (player.id === ownId) this.cameras.main.startFollow(body, true, 1, 1, 0, 40)
       }
       updateHero(hero.body, player)
+      if (player.active && player.healing) {
+        this.shields.fillStyle(0x9effd5).fillRect(player.x - 4, player.y - 38, 9, 3)
+        this.shields.fillRect(player.x - 1, player.y - 41, 3, 9)
+      }
+      if (player.active && player.shieldMs > 0) {
+        this.shields.fillStyle(0x79cfff, 0.12).fillCircle(player.x, player.y - 16, 21)
+        this.shields.lineStyle(2, 0x9deaff, 0.9).strokeCircle(player.x, player.y - 16, 21)
+      }
       hero.swing?.sync(player, this.time.now)
       hero.weapon.setPosition(player.grip.x, player.grip.y).setVisible(player.active && !player.swing).setAlpha(hero.body.alpha)
       if (player.id !== ownId) aimWeapon(hero.weapon, player.aimX, player.aimY)
@@ -162,7 +178,15 @@ export class ArenaScene extends Phaser.Scene {
       }
     }
     const name = localPlayer?.username ? `${localPlayer.username} | ` : ''
-    this.status.setText(`${name}HP: ${this.localHp}/${localPlayer?.maxHp ?? "--"} | players: ${players.length} | ping: ${this.pingMs === undefined ? "--" : `${this.pingMs} ms`}`)
+    const ability = this.abilityStatus(localPlayer)
+    this.status.setText(`${name}HP: ${this.localHp}/${localPlayer?.maxHp ?? "--"} | players: ${players.length} | ping: ${this.pingMs === undefined ? "--" : `${this.pingMs} ms`}${ability}`)
+  }
+
+  private abilityStatus(player?: Player) {
+    if (!player) return ''
+    if (player.shieldMs > 0) return ` | Shield: ${(player.shieldMs / 1000).toFixed(1)}s`
+    if (player.abilityCooldownMs === 0) return ' | Q: Ready'
+    return ` | Q: ${(player.abilityCooldownMs / 1000).toFixed(1)}s`
   }
 
   private fire(pointer: Phaser.Input.Pointer) {
@@ -179,6 +203,7 @@ export class ArenaScene extends Phaser.Scene {
     this.runId = state.runId
     this.updateMenu()
     if (!this.localActive) return
+    this.renderGroves(state.groves)
     this.renderAttacks(state)
     const pulseIds = new Set(state.pulses.map(pulse => pulse.id))
     for (const [id, sprite] of this.pulses) {
@@ -200,6 +225,17 @@ export class ArenaScene extends Phaser.Scene {
     const local = this.ownId && this.players.get(this.ownId)
     if (local) this.boss.warnAboutPellets(this.cameras.main, local.body, state.pulses)
     this.bossHealth.setText(`Boss HP: ${state.bossHp}`)
+  }
+
+  private renderGroves(groves: CombatState['groves']) {
+    this.groves.clear()
+    for (const { x, y, radius, remainingMs } of groves) {
+      const fade = Math.min(1, remainingMs / 500)
+      this.groves.fillStyle(0x36db97, 0.18 * fade).fillCircle(x, y, radius)
+      this.groves.lineStyle(2, 0x83ffce, 0.9 * fade).strokeCircle(x, y, radius)
+      this.groves.fillStyle(0x83ffce, 0.8 * fade).fillRect(x - 6, y - 2, 12, 4)
+      this.groves.fillRect(x - 2, y - 6, 4, 12)
+    }
   }
 
   private renderAttacks(state: CombatState) {
@@ -239,6 +275,7 @@ export class ArenaScene extends Phaser.Scene {
 
   update(time: number) {
     this.boss?.updateMarkers(this.cameras.main)
+    const abilityPressed = this.controls.abilityPressed()
     for (const hero of this.players.values()) hero.swing?.update(this.time.now)
     for (const shot of this.projectiles.values()) {
       if (shot instanceof Phaser.GameObjects.Graphics) drawPollen(shot, time)
@@ -255,6 +292,17 @@ export class ArenaScene extends Phaser.Scene {
     if (!local || !this.localActive || this.localHp <= 0) return
     // Aim locally every frame. Other players receive the direction at the input rate.
     const aim = this.controls.aimFrom(local.weapon.x, local.weapon.y).normalize()
+    if (abilityPressed && this.countdown === 0 && this.outcome === 'playing' && document.hasFocus()) {
+      const player = this.localPlayer
+      if (player?.abilityCooldownMs === 0) {
+        if (player.hero === 'warrior') this.match.shield()
+        if (player.hero === 'archer') this.match.arrowVolley(aim.x, aim.y)
+        if (player.hero === 'druid') {
+          const target = this.controls.cursorWorld()
+          this.match.grove(target.x, target.y)
+        }
+      }
+    }
     aimWeapon(local.weapon, aim.x, aim.y)
     if (this.countdown !== 0 || time - this.lastSend < 50) return
     this.lastSend = time

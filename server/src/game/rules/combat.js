@@ -5,6 +5,33 @@ export const HERO_STATS = {
   warrior: { maxHp: 200, speed: 50, attack: 'sword', damage: 25, cooldownMs: 600, reach: 44, halfAngle: 50 * Math.PI / 180 },
   druid: { maxHp: 120, speed: 75, attack: 'pollen', damage: 8, cooldownMs: 550, projectileSpeed: 135 },
 };
+export const ARROW_VOLLEY = {
+  batches: 3, intervalMs: 200, cooldownMs: 5000, damage: 2,
+  offsets: [-14, -7, 0, 7, 14].map(degrees => degrees * Math.PI / 180),
+};
+
+export const SHIELD = { durationMs: 3000, cooldownMs: 8000, damageMultiplier: 0.5 };
+
+export const GROVE = { radius: 60, healing: 8, intervalMs: 500, durationMs: 3000, cooldownMs: 10_000 };
+
+export function healInGrove(player, grove, elapsedMs) {
+  if (!player.active || player.hp <= 0 || player.hp >= player.maxHp) return;
+  if (Math.hypot(player.x - grove.x, player.y - grove.y) > GROVE.radius) return;
+  player.hp = Math.min(player.maxHp, player.hp + GROVE.healing);
+  player.healUntil = elapsedMs + 200;
+}
+
+export function damagePlayer(player, damage, elapsedMs) {
+  const amount = elapsedMs < player.shieldUntil ? damage * SHIELD.damageMultiplier : damage;
+  player.hp = Math.max(0, player.hp - amount);
+  if (player.hp === 0) {
+    player.moveX = player.moveY = 0;
+    player.moving = false;
+    player.shieldUntil = 0;
+    player.healUntil = 0;
+  }
+}
+
 // The six sword poses total 490 ms. Contact starts on the fourth pose.
 export const SWING_CONTACT_MS = 250;
 export const SWING_DURATION_MS = 490;

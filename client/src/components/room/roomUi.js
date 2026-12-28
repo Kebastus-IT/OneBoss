@@ -6,38 +6,44 @@
   Text in Tiny5 sits in boxes 9 high (10 where it may be cut short), capitals 2 pixels below the top.
 */
 
-// The three heroes, as in the spec (its numbers and abilities are preliminary too).
-// hp and speed: pips out of PIPS. The texts are the spec's, cut to fit a line.
+// The three heroes as the arena plays them: maxHp and speed are its HERO_STATS
+// (server/src/game/rules/combat.js), weapon damage too. Only abilities the game has are listed.
 export const HEROES = [
   {
     id: 'archer',
     word: 'txt_archer',
     role: 'Ranged damage',
-    hp: 2,
-    speed: 4,
-    weapon: 'Bow: fast shots, long range',
+    maxHp: 80,
+    speed: 100,
+    weapon: 'Bow: 10 damage, fast shots',
     q: 'Arrow volley: 3 bursts of 5 arrows',
   },
   {
     id: 'warrior',
     word: 'txt_warrior',
-    role: 'Melee, protects the team',
-    hp: 5,
-    speed: 2,
-    weapon: 'Sword: an arc swing in front',
+    role: 'Melee, slow, the most health',
+    maxHp: 200,
+    speed: 50,
+    weapon: 'Sword: 25 damage, arc in front',
     q: 'Shield: half damage for 3 seconds',
   },
   {
     id: 'druid',
     word: 'txt_druid',
     role: 'Support and healing',
-    hp: 3,
-    speed: 3,
-    weapon: 'Staff: slow projectiles',
+    maxHp: 120,
+    speed: 75,
+    weapon: 'Scepter: 8 damage, slow pollen',
     q: 'Grove: heal allies for 3 seconds',
   },
 ]
+// HP and SPEED as pips out of PIPS, as the arena counts them: a health pip is 40 HP,
+// a speed pip 25 pixels a second
 export const PIPS = 5
+export const pips = {
+  hp: (hero) => Math.round(hero.maxHp / 40),
+  speed: (hero) => Math.round(hero.speed / 25),
+}
 
 // x that puts sprite id of sheet in the middle of a box boxWidth wide
 export function centred(sheet, id, boxWidth) {

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { at } from '../auth/panels.js'
 import KitSprite from '../lobby/KitSprite.jsx'
 import { ROOM_KIT, ROOM_TEXT, stripStyle } from '../lobby/lobbyUi.js'
-import { HEROES, PIPS, ROOM } from './roomUi.js'
+import { HEROES, PIPS, ROOM, pips } from './roomUi.js'
 
 const R = ROOM
 
@@ -66,10 +66,10 @@ export default function HeroPicker({ roomKit, picked, locked, onPick }) {
           <span className="visually-hidden">{shown.id}: </span>
           {shown.role}
         </p>
-        <Pips word="txt_hp" place={R.hp} pip="pip_hp" count={shown.hp} />
-        <Pips word="txt_speed" place={R.speed} pip="pip_speed" count={shown.speed} />
+        <Pips word="txt_hp" place={R.hp} pip="pip_hp" count={pips.hp(shown)} />
+        <Pips word="txt_speed" place={R.speed} pip="pip_speed" count={pips.speed(shown)} />
         <span className="visually-hidden">
-          Health {shown.hp} of {PIPS}, speed {shown.speed} of {PIPS}.
+          Health {shown.maxHp}, speed {shown.speed}.
         </span>
         <KitSprite sheet={ROOM_KIT} id="icon_mouse" at={R.weapon.icon} />
         <p className="kit-text room-caps" style={at(R.weapon.text)}>

@@ -1,0 +1,507 @@
+{
+  "schemaVersion": 1,
+  "image": "oneboss_profile_kit.png",
+  "size": {
+    "w": 315,
+    "h": 48
+  },
+  "sprites": [
+    {
+      "id": "badge_defeat",
+      "kind": "panel",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 11
+      },
+      "center": {
+        "x": 3,
+        "y": 3,
+        "w": 18,
+        "h": 5
+      },
+      "insets": {
+        "left": 3,
+        "top": 3,
+        "right": 3,
+        "bottom": 3
+      },
+      "centerMode": "stretch",
+      "godot": {
+        "regionRect": {
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 11
+        },
+        "textureMargins": {
+          "left": 3,
+          "top": 3,
+          "right": 3,
+          "bottom": 3
+        },
+        "axisStretchHorizontal": "stretch",
+        "axisStretchVertical": "stretch"
+      },
+      "unity": {
+        "spriteBorder": {
+          "x": 3,
+          "y": 3,
+          "z": 3,
+          "w": 3
+        },
+        "sliceType": "Sliced"
+      }
+    },
+    {
+      "id": "badge_victory",
+      "kind": "panel",
+      "rect": {
+        "x": 25,
+        "y": 0,
+        "w": 24,
+        "h": 11
+      },
+      "center": {
+        "x": 28,
+        "y": 3,
+        "w": 18,
+        "h": 5
+      },
+      "insets": {
+        "left": 3,
+        "top": 3,
+        "right": 3,
+        "bottom": 3
+      },
+      "centerMode": "stretch",
+      "godot": {
+        "regionRect": {
+          "x": 25,
+          "y": 0,
+          "w": 24,
+          "h": 11
+        },
+        "textureMargins": {
+          "left": 3,
+          "top": 3,
+          "right": 3,
+          "bottom": 3
+        },
+        "axisStretchHorizontal": "stretch",
+        "axisStretchVertical": "stretch"
+      },
+      "unity": {
+        "spriteBorder": {
+          "x": 3,
+          "y": 3,
+          "z": 3,
+          "w": 3
+        },
+        "sliceType": "Sliced"
+      }
+    },
+    {
+      "id": "tab_hover",
+      "kind": "panel",
+      "rect": {
+        "x": 50,
+        "y": 0,
+        "w": 24,
+        "h": 16
+      },
+      "center": {
+        "x": 53,
+        "y": 3,
+        "w": 18,
+        "h": 10
+      },
+      "insets": {
+        "left": 3,
+        "top": 3,
+        "right": 3,
+        "bottom": 3
+      },
+      "centerMode": "stretch",
+      "godot": {
+        "regionRect": {
+          "x": 50,
+          "y": 0,
+          "w": 24,
+          "h": 16
+        },
+        "textureMargins": {
+          "left": 3,
+          "top": 3,
+          "right": 3,
+          "bottom": 3
+        },
+        "axisStretchHorizontal": "stretch",
+        "axisStretchVertical": "stretch"
+      },
+      "unity": {
+        "spriteBorder": {
+          "x": 3,
+          "y": 3,
+          "z": 3,
+          "w": 3
+        },
+        "sliceType": "Sliced"
+      }
+    },
+    {
+      "id": "tab_normal",
+      "kind": "panel",
+      "rect": {
+        "x": 75,
+        "y": 0,
+        "w": 24,
+        "h": 16
+      },
+      "center": {
+        "x": 78,
+        "y": 3,
+        "w": 18,
+        "h": 10
+      },
+      "insets": {
+        "left": 3,
+        "top": 3,
+        "right": 3,
+        "bottom": 3
+      },
+      "centerMode": "stretch",
+      "godot": {
+        "regionRect": {
+          "x": 75,
+          "y": 0,
+          "w": 24,
+          "h": 16
+        },
+        "textureMargins": {
+          "left": 3,
+          "top": 3,
+          "right": 3,
+          "bottom": 3
+        },
+        "axisStretchHorizontal": "stretch",
+        "axisStretchVertical": "stretch"
+      },
+      "unity": {
+        "spriteBorder": {
+          "x": 3,
+          "y": 3,
+          "z": 3,
+          "w": 3
+        },
+        "sliceType": "Sliced"
+      }
+    },
+    {
+      "id": "tab_selected",
+      "kind": "panel",
+      "rect": {
+        "x": 100,
+        "y": 0,
+        "w": 24,
+        "h": 16
+      },
+      "center": {
+        "x": 103,
+        "y": 3,
+        "w": 18,
+        "h": 10
+      },
+      "insets": {
+        "left": 3,
+        "top": 3,
+        "right": 3,
+        "bottom": 3
+      },
+      "centerMode": "stretch",
+      "godot": {
+        "regionRect": {
+          "x": 100,
+          "y": 0,
+          "w": 24,
+          "h": 16
+        },
+        "textureMargins": {
+          "left": 3,
+          "top": 3,
+          "right": 3,
+          "bottom": 3
+        },
+        "axisStretchHorizontal": "stretch",
+        "axisStretchVertical": "stretch"
+      },
+      "unity": {
+        "spriteBorder": {
+          "x": 3,
+          "y": 3,
+          "z": 3,
+          "w": 3
+        },
+        "sliceType": "Sliced"
+      }
+    },
+    {
+      "id": "tile",
+      "kind": "panel",
+      "rect": {
+        "x": 125,
+        "y": 0,
+        "w": 24,
+        "h": 24
+      },
+      "center": {
+        "x": 127,
+        "y": 3,
+        "w": 20,
+        "h": 18
+      },
+      "insets": {
+        "left": 2,
+        "top": 3,
+        "right": 2,
+        "bottom": 3
+      },
+      "centerMode": "stretch",
+      "godot": {
+        "regionRect": {
+          "x": 125,
+          "y": 0,
+          "w": 24,
+          "h": 24
+        },
+        "textureMargins": {
+          "left": 2,
+          "top": 3,
+          "right": 2,
+          "bottom": 3
+        },
+        "axisStretchHorizontal": "stretch",
+        "axisStretchVertical": "stretch"
+      },
+      "unity": {
+        "spriteBorder": {
+          "x": 2,
+          "y": 3,
+          "z": 2,
+          "w": 3
+        },
+        "sliceType": "Sliced"
+      }
+    },
+    {
+      "id": "win_rate",
+      "kind": "bar_track",
+      "rect": {
+        "x": 150,
+        "y": 0,
+        "w": 24,
+        "h": 7
+      },
+      "axis": "horizontal",
+      "center": {
+        "x": 152,
+        "y": 1,
+        "w": 20,
+        "h": 5
+      },
+      "insets": {
+        "left": 2,
+        "top": 1,
+        "right": 2,
+        "bottom": 1
+      },
+      "centerMode": "stretch",
+      "godot": {
+        "regionRect": {
+          "x": 150,
+          "y": 0,
+          "w": 24,
+          "h": 7
+        },
+        "textureMargins": {
+          "left": 2,
+          "top": 1,
+          "right": 2,
+          "bottom": 1
+        },
+        "axisStretchHorizontal": "stretch",
+        "axisStretchVertical": "stretch"
+      },
+      "unity": {
+        "spriteBorder": {
+          "x": 2,
+          "y": 1,
+          "z": 2,
+          "w": 1
+        },
+        "sliceType": "Sliced"
+      }
+    },
+    {
+      "id": "win_rate",
+      "kind": "bar_fill",
+      "state": "default",
+      "rect": {
+        "x": 175,
+        "y": 0,
+        "w": 8,
+        "h": 5
+      },
+      "axis": "horizontal",
+      "center": {
+        "x": 176,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "insets": {
+        "left": 1,
+        "top": 0,
+        "right": 1,
+        "bottom": 0
+      },
+      "centerMode": "stretch",
+      "godot": {
+        "regionRect": {
+          "x": 175,
+          "y": 0,
+          "w": 8,
+          "h": 5
+        },
+        "textureMargins": {
+          "left": 1,
+          "top": 0,
+          "right": 1,
+          "bottom": 0
+        },
+        "axisStretchHorizontal": "stretch",
+        "axisStretchVertical": "stretch"
+      },
+      "unity": {
+        "spriteBorder": {
+          "x": 1,
+          "y": 0,
+          "z": 1,
+          "w": 0
+        },
+        "sliceType": "Sliced"
+      }
+    },
+    {
+      "id": "icon_damage",
+      "kind": "icon",
+      "rect": {
+        "x": 184,
+        "y": 0,
+        "w": 7,
+        "h": 7
+      }
+    },
+    {
+      "id": "icon_deaths",
+      "kind": "icon",
+      "rect": {
+        "x": 192,
+        "y": 0,
+        "w": 7,
+        "h": 7
+      }
+    },
+    {
+      "id": "icon_healing",
+      "kind": "icon",
+      "rect": {
+        "x": 200,
+        "y": 0,
+        "w": 7,
+        "h": 7
+      }
+    },
+    {
+      "id": "icon_players",
+      "kind": "icon",
+      "rect": {
+        "x": 208,
+        "y": 0,
+        "w": 7,
+        "h": 7
+      }
+    },
+    {
+      "id": "icon_time",
+      "kind": "icon",
+      "rect": {
+        "x": 216,
+        "y": 0,
+        "w": 7,
+        "h": 7
+      }
+    },
+    {
+      "id": "icon_wins",
+      "kind": "icon",
+      "rect": {
+        "x": 224,
+        "y": 0,
+        "w": 7,
+        "h": 7
+      }
+    },
+    {
+      "id": "portrait_empty_l",
+      "kind": "icon",
+      "rect": {
+        "x": 232,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      }
+    },
+    {
+      "id": "pw_dot",
+      "kind": "icon",
+      "rect": {
+        "x": 281,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": "rank_1",
+      "kind": "icon",
+      "rect": {
+        "x": 286,
+        "y": 0,
+        "w": 9,
+        "h": 9
+      }
+    },
+    {
+      "id": "rank_2",
+      "kind": "icon",
+      "rect": {
+        "x": 296,
+        "y": 0,
+        "w": 9,
+        "h": 9
+      }
+    },
+    {
+      "id": "rank_3",
+      "kind": "icon",
+      "rect": {
+        "x": 306,
+        "y": 0,
+        "w": 9,
+        "h": 9
+      }
+    }
+  ]
+}

@@ -1,0 +1,370 @@
+{
+  "schemaVersion": 1,
+  "image": "oneboss_profile_text.png",
+  "size": {
+    "w": 1696,
+    "h": 7
+  },
+  "sprites": [
+    {
+      "id": "txt_back",
+      "kind": "icon",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 22,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_best_time",
+      "kind": "icon",
+      "rect": {
+        "x": 23,
+        "y": 0,
+        "w": 44,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_best_times",
+      "kind": "icon",
+      "rect": {
+        "x": 68,
+        "y": 0,
+        "w": 50,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_cancel",
+      "kind": "icon",
+      "rect": {
+        "x": 119,
+        "y": 0,
+        "w": 33,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_cannot_undo",
+      "kind": "icon",
+      "rect": {
+        "x": 153,
+        "y": 0,
+        "w": 115,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_damage",
+      "kind": "icon",
+      "rect": {
+        "x": 269,
+        "y": 0,
+        "w": 34,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_deaths",
+      "kind": "icon",
+      "rect": {
+        "x": 304,
+        "y": 0,
+        "w": 32,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_defeat",
+      "kind": "icon",
+      "rect": {
+        "x": 337,
+        "y": 0,
+        "w": 30,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_delete",
+      "kind": "icon",
+      "rect": {
+        "x": 368,
+        "y": 0,
+        "w": 29,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_delete_account",
+      "kind": "icon",
+      "rect": {
+        "x": 398,
+        "y": 0,
+        "w": 75,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_delete_account_title",
+      "kind": "icon",
+      "rect": {
+        "x": 474,
+        "y": 0,
+        "w": 75,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_delete_dim",
+      "kind": "icon",
+      "rect": {
+        "x": 550,
+        "y": 0,
+        "w": 29,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_duo",
+      "kind": "icon",
+      "rect": {
+        "x": 580,
+        "y": 0,
+        "w": 16,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_email",
+      "kind": "icon",
+      "rect": {
+        "x": 597,
+        "y": 0,
+        "w": 24,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_enter_password",
+      "kind": "icon",
+      "rect": {
+        "x": 622,
+        "y": 0,
+        "w": 108,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_favourite_hero",
+      "kind": "icon",
+      "rect": {
+        "x": 731,
+        "y": 0,
+        "w": 74,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_healing",
+      "kind": "icon",
+      "rect": {
+        "x": 806,
+        "y": 0,
+        "w": 36,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_heroes",
+      "kind": "icon",
+      "rect": {
+        "x": 843,
+        "y": 0,
+        "w": 32,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_history",
+      "kind": "icon",
+      "rect": {
+        "x": 876,
+        "y": 0,
+        "w": 37,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_history_dim",
+      "kind": "icon",
+      "rect": {
+        "x": 914,
+        "y": 0,
+        "w": 37,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_losses",
+      "kind": "icon",
+      "rect": {
+        "x": 952,
+        "y": 0,
+        "w": 32,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_matches",
+      "kind": "icon",
+      "rect": {
+        "x": 985,
+        "y": 0,
+        "w": 39,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_member_since",
+      "kind": "icon",
+      "rect": {
+        "x": 1025,
+        "y": 0,
+        "w": 65,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_no_matches",
+      "kind": "icon",
+      "rect": {
+        "x": 1091,
+        "y": 0,
+        "w": 77,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_phase",
+      "kind": "icon",
+      "rect": {
+        "x": 1169,
+        "y": 0,
+        "w": 27,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_play_a_raid",
+      "kind": "icon",
+      "rect": {
+        "x": 1197,
+        "y": 0,
+        "w": 153,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_profile",
+      "kind": "icon",
+      "rect": {
+        "x": 1351,
+        "y": 0,
+        "w": 34,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_solo",
+      "kind": "icon",
+      "rect": {
+        "x": 1386,
+        "y": 0,
+        "w": 21,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_squad",
+      "kind": "icon",
+      "rect": {
+        "x": 1408,
+        "y": 0,
+        "w": 28,
+        "h": 7
+      }
+    },
+    {
+      "id": "txt_stats",
+      "kind": "icon",
+      "rect": {
+        "x": 1437,
+        "y": 0,
+        "w": 26,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_stats_dim",
+      "kind": "icon",
+      "rect": {
+        "x": 1464,
+        "y": 0,
+        "w": 26,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_trio",
+      "kind": "icon",
+      "rect": {
+        "x": 1491,
+        "y": 0,
+        "w": 18,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_victory",
+      "kind": "icon",
+      "rect": {
+        "x": 1510,
+        "y": 0,
+        "w": 38,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_win_rate",
+      "kind": "icon",
+      "rect": {
+        "x": 1549,
+        "y": 0,
+        "w": 41,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_wins",
+      "kind": "icon",
+      "rect": {
+        "x": 1591,
+        "y": 0,
+        "w": 21,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_wrong_password",
+      "kind": "icon",
+      "rect": {
+        "x": 1613,
+        "y": 0,
+        "w": 83,
+        "h": 6
+      }
+    }
+  ]
+}

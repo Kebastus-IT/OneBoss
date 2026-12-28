@@ -46,11 +46,14 @@ export function deleteAccount(password) {
 }
 
 /*
-  The fastest victories of parties of partySize (1-4) players:
-  { partySize, entries: [{ place, matchId, duration, endedAt, lobbyName, players: [{ username, hero }] }] }
+  One page (8) of the fastest victories of parties of partySize (1-4) players, the first 50 places:
+  { partySize, page, pages,
+    entries: [{ place, matchId, duration (ms), endedAt, lobbyName,
+                players: [{ username (null: deleted account), hero, you }] }],
+    mine: the player's own fastest victory there, or null: { place, matchId, duration, endedAt, lobbyName } }
 */
-export function getLeaderboard(partySize, limit = 10) {
-  return request('GET', `/leaderboards/${partySize}?limit=${limit}`)
+export function getLeaderboard(partySize, page = 1) {
+  return request('GET', `/leaderboards/${partySize}?page=${page}`)
 }
 
 // { heroes: [{ key, name, maxHp, speed }] }

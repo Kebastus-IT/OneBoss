@@ -1,0 +1,200 @@
+{
+  "schemaVersion": 1,
+  "image": "oneboss_leaderboard_text.png",
+  "size": {
+    "w": 604,
+    "h": 7
+  },
+  "sprites": [
+    {
+      "id": "txt_be_first",
+      "kind": "icon",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 94,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_col_date",
+      "kind": "icon",
+      "rect": {
+        "x": 95,
+        "y": 0,
+        "w": 20,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_col_rank",
+      "kind": "icon",
+      "rect": {
+        "x": 116,
+        "y": 0,
+        "w": 5,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_col_room",
+      "kind": "icon",
+      "rect": {
+        "x": 122,
+        "y": 0,
+        "w": 23,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_col_team",
+      "kind": "icon",
+      "rect": {
+        "x": 146,
+        "y": 0,
+        "w": 21,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_col_time",
+      "kind": "icon",
+      "rect": {
+        "x": 168,
+        "y": 0,
+        "w": 18,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_leaderboard",
+      "kind": "icon",
+      "rect": {
+        "x": 187,
+        "y": 0,
+        "w": 61,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_no_win_yet",
+      "kind": "icon",
+      "rect": {
+        "x": 249,
+        "y": 0,
+        "w": 53,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_no_wins",
+      "kind": "icon",
+      "rect": {
+        "x": 303,
+        "y": 0,
+        "w": 59,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_tab_duo",
+      "kind": "icon",
+      "rect": {
+        "x": 363,
+        "y": 0,
+        "w": 16,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_tab_duo_dim",
+      "kind": "icon",
+      "rect": {
+        "x": 380,
+        "y": 0,
+        "w": 16,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_tab_solo",
+      "kind": "icon",
+      "rect": {
+        "x": 397,
+        "y": 0,
+        "w": 21,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_tab_solo_dim",
+      "kind": "icon",
+      "rect": {
+        "x": 419,
+        "y": 0,
+        "w": 21,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_tab_squad",
+      "kind": "icon",
+      "rect": {
+        "x": 441,
+        "y": 0,
+        "w": 28,
+        "h": 7
+      }
+    },
+    {
+      "id": "txt_tab_squad_dim",
+      "kind": "icon",
+      "rect": {
+        "x": 470,
+        "y": 0,
+        "w": 28,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_tab_trio",
+      "kind": "icon",
+      "rect": {
+        "x": 499,
+        "y": 0,
+        "w": 18,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_tab_trio_dim",
+      "kind": "icon",
+      "rect": {
+        "x": 518,
+        "y": 0,
+        "w": 18,
+        "h": 5
+      }
+    },
+    {
+      "id": "txt_you",
+      "kind": "icon",
+      "rect": {
+        "x": 537,
+        "y": 0,
+        "w": 17,
+        "h": 6
+      }
+    },
+    {
+      "id": "txt_your_best",
+      "kind": "icon",
+      "rect": {
+        "x": 555,
+        "y": 0,
+        "w": 49,
+        "h": 6
+      }
+    }
+  ]
+}

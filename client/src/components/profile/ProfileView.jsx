@@ -8,6 +8,8 @@ import HistoryTab from './HistoryTab.jsx'
 import PlayerCard from './PlayerCard.jsx'
 import StatsTab from './StatsTab.jsx'
 import { PROFILE, PROFILE_KIT, PROFILE_TEXT, TAB_FRAMES, centredOn } from './profileUi.js'
+// The kit's text first: the colours here override its own
+import '../lobby/LobbyKit.css'
 import './Profile.css'
 
 const P = PROFILE

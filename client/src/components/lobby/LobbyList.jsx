@@ -1,6 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { at } from '../auth/panels.js'
 import { useImage } from '../../lib/sprite.js'
+import { textWidth, useTiny5 } from '../../lib/textWidth.js'
+import { LEADERBOARD_TEXT } from '../leaderboard/leaderboardUi.js'
+import { PROFILE_KIT } from '../profile/profileUi.js'
+import SpriteButton from '../room/SpriteButton.jsx'
 import Banner from './Banner.jsx'
 import KitSprite from './KitSprite.jsx'
 import RoomCard from './RoomCard.jsx'
@@ -65,7 +69,8 @@ function Loading() {
              field 'code': the code field turns red too; lobbyId: BACK TO MY ROOM leads there.
              A new key shakes the field again.
   - onCreate(), onJoinCode(code), onJoinRoom(id), onBackToRoom(lobbyId), onRefresh(), onPage(n),
-    onProfile(), onLogOut(), onDismiss(): typing in the field clears the banner
+    onLeaderboard(), onProfile(), onLogOut(), onDismiss(): typing in the field clears the banner
+  - username: on the profile button, which is as wide as it
   - createRef: the CREATE ROOM button, so the screen can put the focus back on it
   An empty code turns the field red, shakes it and says so in a banner, without asking the server.
 */
@@ -82,6 +87,7 @@ export default function LobbyList({
   onBackToRoom,
   onRefresh,
   onPage,
+  onLeaderboard,
   onProfile,
   onLogOut,
   onDismiss,
@@ -96,6 +102,11 @@ export default function LobbyList({
   // Hero slots on the cards, and messages that come from the room (THE HOST REMOVED YOU...)
   const roomKit = useImage(ROOM_KIT.src)
   const roomText = useImage(ROOM_TEXT.src)
+  // The trophy and LEADERBOARD on the top bar
+  const profileKit = useImage(PROFILE_KIT.src)
+  const boardText = useImage(LEADERBOARD_TEXT.src)
+  // The profile button is as wide as the nickname in Tiny5
+  const fontReady = useTiny5()
   const id = useId()
   const codeRef = useRef(null)
   const [code, setCode] = useState('')
@@ -103,7 +114,7 @@ export default function LobbyList({
   // Counts empty-code attempts: with notice.key, every new failure shakes the field again
   const [failures, setFailures] = useState(0)
 
-  if (!kit || !background || !states || !words || !messages || !roomKit || !roomText) return null
+  if (!kit || !background || !states || !words || !messages || !roomKit || !roomText || !profileKit || !boardText || !fontReady) return null
 
   function join(e) {
     e.preventDefault()
@@ -123,6 +134,9 @@ export default function LobbyList({
   const shake = codeError ? ((failures + (notice?.key ?? 0)) % 2 ? 'a' : 'b') : undefined
   const L = LIST
   const dots = pages <= L.maxDots ? pages : 0
+  const nickWidth = username ? Math.min(textWidth(username), L.profile.nickMax) : 0
+  const profileBox = [L.logout.box[0] - L.topGap - (L.profile.padding + nickWidth), L.topY, L.profile.padding + nickWidth, L.topHeight]
+  const boardBox = [profileBox[0] - L.topGap - L.leaderboard.width, L.topY, L.leaderboard.width, L.topHeight]
 
   return (
     <div className="lobby-list" style={at([0, 0, LIST_BG.width, LIST_BG.height])}>
@@ -130,13 +144,29 @@ export default function LobbyList({
 
       <span className="kit-box" style={stripStyle(kit, ['topbar'], L.topbar, LIST_KIT.sprites)} />
       <KitSprite sheet={LIST_KIT} id="logo" at={L.logo} />
-      {username && (
-        <p className="kit-text lobby-list__username" style={at(L.username)} title={username}>
-          <span className="visually-hidden">Signed in as </span>
-          {username}
-        </p>
-      )}
-      <ListButton kit={kit} spec={L.profile} label="Profile" onClick={onProfile} />
+      <SpriteButton
+        kit={kit}
+        box={boardBox}
+        label="Leaderboard"
+        onClick={onLeaderboard}
+        icon={[PROFILE_KIT, 'icon_wins', ...L.leaderboard.icon]}
+        word={[LEADERBOARD_TEXT, 'txt_leaderboard', ...L.leaderboard.word]}
+      />
+      <button
+        type="button"
+        className="kit-button"
+        style={stripStyle(kit, BUTTON_FRAMES, profileBox, LIST_KIT.sprites)}
+        onClick={onProfile}
+        title={username ?? undefined}
+      >
+        <span className="visually-hidden">Profile{username ? ': ' : ''}</span>
+        <KitSprite sheet={LIST_KIT} id="icon_user" at={L.profile.icon} />
+        {username && (
+          <span className="kit-text lobby-list__nick" style={at([...L.profile.nick, nickWidth, 10])}>
+            {username}
+          </span>
+        )}
+      </button>
       <ListButton kit={kit} spec={L.logout} label="Log out" onClick={onLogOut} />
 
       <ListButton kit={kit} frames={CREATE_FRAMES} spec={L.create} label="Create room" buttonRef={createRef} onClick={onCreate} />

@@ -19,11 +19,10 @@
   image-rendering: pixelated;
 }
 
-.lobby-list__username {
-  text-align: right;
+/* The nickname on the profile button, cut with … past 60 art pixels */
+.lobby-list__nick {
   overflow: hidden;
   text-overflow: ellipsis;
-  pointer-events: auto;
 }
 
 /* The form only groups the code field with JOIN; they are placed against the whole screen */

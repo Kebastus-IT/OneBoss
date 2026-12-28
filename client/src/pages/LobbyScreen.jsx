@@ -175,6 +175,7 @@ export default function LobbyScreen() {
           onBackToRoom={(id) => navigate(`/room/${id}`)}
           onRefresh={() => refresh()}
           onPage={(n) => refresh(n)}
+          onLeaderboard={() => navigate('/leaderboard')}
           onProfile={() => navigate('/profile')}
           onLogOut={logOut}
           onDismiss={() => setNotice(null)}

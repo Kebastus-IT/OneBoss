@@ -1,0 +1,13 @@
+/* The leaderboard screen (LeaderboardView.jsx), on top of LobbyKit.css, LobbyList.css and Profile.css */
+
+/* The player's own nickname and place */
+.lb-you {
+  color: #ffc83d;
+}
+
+/* A nickname can be pointed at: when it is cut, a tooltip shows it whole */
+.kit-text.lb-nick {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: auto;
+}

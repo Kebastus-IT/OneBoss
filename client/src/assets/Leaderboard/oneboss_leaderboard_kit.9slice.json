@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "image": "oneboss_leaderboard_kit.png",
+  "size": {
+    "w": 64,
+    "h": 18
+  },
+  "sprites": [
+    {
+      "id": "row_stripe",
+      "kind": "panel",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 18
+      },
+      "center": {
+        "x": 1,
+        "y": 1,
+        "w": 22,
+        "h": 16
+      },
+      "insets": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "centerMode": "stretch",
+      "godot": {
+        "regionRect": {
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 18
+        },
+        "textureMargins": {
+          "left": 1,
+          "top": 1,
+          "right": 1,
+          "bottom": 1
+        },
+        "axisStretchHorizontal": "stretch",
+        "axisStretchVertical": "stretch"
+      },
+      "unity": {
+        "spriteBorder": {
+          "x": 1,
+          "y": 1,
+          "z": 1,
+          "w": 1
+        },
+        "sliceType": "Sliced"
+      }
+    },
+    {
+      "id": "tooltip",
+      "kind": "panel",
+      "rect": {
+        "x": 25,
+        "y": 0,
+        "w": 24,
+        "h": 15
+      },
+      "center": {
+        "x": 28,
+        "y": 3,
+        "w": 18,
+        "h": 8
+      },
+      "insets": {
+        "left": 3,
+        "top": 3,
+        "right": 3,
+        "bottom": 4
+      },
+      "centerMode": "stretch",
+      "godot": {
+        "regionRect": {
+          "x": 25,
+          "y": 0,
+          "w": 24,
+          "h": 15
+        },
+        "textureMargins": {
+          "left": 3,
+          "top": 3,
+          "right": 3,
+          "bottom": 4
+        },
+        "axisStretchHorizontal": "stretch",
+        "axisStretchVertical": "stretch"
+      },
+      "unity": {
+        "spriteBorder": {
+          "x": 3,
+          "y": 4,
+          "z": 3,
+          "w": 3
+        },
+        "sliceType": "Sliced"
+      }
+    },
+    {
+      "id": "icon_trophy_l",
+      "kind": "icon",
+      "rect": {
+        "x": 50,
+        "y": 0,
+        "w": 14,
+        "h": 14
+      }
+    }
+  ]
+}

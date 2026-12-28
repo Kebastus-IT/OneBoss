@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router'
 import EntryScreens from './pages/EntryScreens.jsx'
 import JoinScreen from './pages/JoinScreen.jsx'
+import LeaderboardScreen from './pages/LeaderboardScreen.jsx'
 import LobbyScreen from './pages/LobbyScreen.jsx'
 import NewRoomDialog from './pages/NewRoomDialog.jsx'
 import ProfileScreen from './pages/ProfileScreen.jsx'
@@ -27,6 +28,8 @@ export default function App() {
         <Route path="/join/:code" element={<JoinScreen />} />
         {/* The player's own profile: stats, history, deleting the account */}
         <Route path="/profile" element={<ProfileScreen />} />
+        {/* The four leaderboards: fastest victories by party size */}
+        <Route path="/leaderboard" element={<LeaderboardScreen />} />
         <Route path="/stub" element={<StubPage />} />
         {/* Any address that has no screen yet also lands on the stub */}
         <Route path="*" element={<StubPage />} />

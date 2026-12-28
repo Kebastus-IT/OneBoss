@@ -1,0 +1,82 @@
+{
+  "sheet": "slam-sheet.png",
+  "hand": "Boss left",
+  "screenSide": "screen right",
+  "frameWidth": 184,
+  "frameHeight": 362,
+  "columns": 8,
+  "rows": 6,
+  "frameCount": 45,
+  "frameOrder": "Row-major, left to right then top to bottom.",
+  "frameDurationsMs": [
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    40
+  ],
+  "loop": false,
+  "anchor": {
+    "x": 90,
+    "y": 207
+  },
+  "contactTimesMs": [
+    {
+      "panel": "wall-root",
+      "ms": 750
+    },
+    {
+      "panel": "middle-course",
+      "ms": 840
+    },
+    {
+      "panel": "front-course",
+      "ms": 930
+    },
+    {
+      "panel": "impact-cap",
+      "ms": 1120
+    }
+  ],
+  "effects": "Apply the separate warning and impact strips in Boss/Slam/Effects."
+}

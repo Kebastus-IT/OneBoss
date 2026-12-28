@@ -1,4 +1,4 @@
-/* The arena in the middle of the screen, 16:9, with room above and below for LEAVE */
+/* The arena in the middle of the screen, 16:9, with room for the menu button */
 .game-screen {
   min-height: 100svh;
   display: grid;
@@ -19,4 +19,110 @@
   left: 0;
   display: block;
   image-rendering: pixelated;
+}
+
+.game-menu-button {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  padding: 8px 14px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.game-menu-button kbd {
+  margin-left: 8px;
+  color: var(--steel);
+  font: inherit;
+}
+
+.game-menu,
+.game-result__panel {
+  width: min(320px, calc(100% - 32px));
+  padding: 24px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 3px solid var(--outline);
+  box-shadow: inset 0 0 0 2px #51495d, 0 6px 0 var(--outline);
+  text-align: center;
+}
+
+.game-menu::backdrop {
+  background: rgb(12 9 17 / 55%);
+}
+
+.game-menu h2 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.game-menu p {
+  margin: 12px 0 20px;
+  color: #c5c1d0;
+  font-size: 14px;
+}
+
+.game-audio {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+  align-items: center;
+  text-align: left;
+  font-size: 14px;
+  margin-bottom: 22px;
+}
+
+.game-audio input {
+  accent-color: #ffdc7c;
+  cursor: pointer;
+  margin: 0;
+}
+
+.game-audio input[type="range"] {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+.game-audio__mute {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  cursor: pointer;
+}
+
+.game-menu .pixel-btn,
+.game-result__panel .pixel-btn {
+  display: block;
+  width: 100%;
+}
+
+.game-menu .pixel-btn + .pixel-btn,
+.game-result__panel .pixel-btn + .pixel-btn {
+  margin-top: 14px;
+}
+
+.game-result {
+  position: fixed;
+  inset: 0;
+  z-index: 11;
+  display: grid;
+  place-items: center;
+  background: rgb(12 9 17 / 82%);
+}
+
+.game-result__panel h2 {
+  margin: 0 0 24px;
+  font-size: 28px;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.game-result__win {
+  color: #ffdc7c;
+}
+
+.game-result__loss {
+  color: #ff8585;
 }

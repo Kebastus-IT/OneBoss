@@ -20,6 +20,11 @@
   text-overflow: ellipsis;
 }
 
+.room__result {
+  text-align: center;
+  color: #ffc83d;
+}
+
 .room__code {
   letter-spacing: 0;
   user-select: text;

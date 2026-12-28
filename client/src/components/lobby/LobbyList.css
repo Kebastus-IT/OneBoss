@@ -19,6 +19,13 @@
   image-rendering: pixelated;
 }
 
+.lobby-list__username {
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: auto;
+}
+
 /* The form only groups the code field with JOIN; they are placed against the whole screen */
 .lobby-list__code {
   display: contents;

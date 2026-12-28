@@ -1,94 +1,122 @@
 ﻿import Phaser from 'phaser'
-import roomUrl from '../assets/arena/oneboss_room_art_v1_sheet.png'
+import roomUrl from '../assets/arena/sealed-arena.png'
 import arrowUrl from '../assets/projectiles/oneboss_arrow_v1_sheet.png'
 import pulse0Url from '../assets/projectiles/pulse-0.png'
 import pulse1Url from '../assets/projectiles/pulse-1.png'
-import downUrl from '../assets/archer/oneboss_archer_down_test_sheet.png'
-import upUrl from '../assets/archer/oneboss_archer_up_test_sheet.png'
-import leftUrl from '../assets/archer/oneboss_archer_left_test_sheet.png'
-import rightUrl from '../assets/archer/oneboss_archer_right_test_sheet.png'
+import { preloadHeroes, createWalkAnimations, updateHero } from '../rendering/HeroSprite'
+import { aimWeapon, createWeapon, preloadWeapons } from '../rendering/WeaponSprite'
+import { SwordSwing } from '../rendering/SwordSwing'
+import { drawPollen } from '../rendering/Pollen'
 import { GameInput } from '../input/GameInput'
 import { BossPreview } from '../rendering/BossPreview'
-import { MatchClient, type Player, type CombatState } from '../network/MatchClient'
+import { CombatMeters } from '../rendering/CombatMeters'
+import { ArenaAudio } from '../audio/ArenaAudio'
+import { MatchClient, type ArenaEntry, type Player, type CombatState } from '../network/MatchClient'
 
 const textures = {
   room: 'room',
   arrow: 'arrow',
   pulse: ['pulse-0', 'pulse-1'],
-  archer: { down: 'archer-down', up: 'archer-up', left: 'archer-left', right: 'archer-right' },
 }
 
 export class ArenaScene extends Phaser.Scene {
   private controls!: GameInput
   private match!: MatchClient
-  private players = new Map<string, Phaser.GameObjects.Image>() // like .map() but stores an {key: element}, the <> is for typescript types: <key is a string, and the element is the image> 
-  private arrows = new Map<string, Phaser.GameObjects.Image>()
-  private pulses = new Map<string, Phaser.GameObjects.Image>()
-  private boss!: BossPreview
+  private players = new Map<string, {
+    body: Phaser.GameObjects.Sprite
+    weapon: Phaser.GameObjects.Image
+    damage: Phaser.GameObjects.Text
+    heal: Phaser.GameObjects.Text
+    label: Phaser.GameObjects.Text
+    alive: boolean
+    player: Player
+    swing?: SwordSwing
+  }>()
+  private projectiles = new Map<string, Phaser.GameObjects.Image | Phaser.GameObjects.Graphics>()
+  private pulses = new Map<string, {
+    sprite: Phaser.GameObjects.Image
+    pulse: CombatState['pulses'][number]
+  }>()
+  private pulseSpeed = 0
+  private pulseTime = 0
+  private localPlayer?: Player
+  private shields!: Phaser.GameObjects.Graphics
+  private groves!: Phaser.GameObjects.Graphics
+  private boss?: BossPreview
   private localHp = 100
   private localActive = true
-  private bossHealth!: Phaser.GameObjects.Text
+  private meters!: CombatMeters
+  private audio!: ArenaAudio
   private result!: Phaser.GameObjects.Text
-  private retryButton!: Phaser.GameObjects.Text
   private outcome: CombatState['outcome'] = 'playing'
-  private runId = 0
+  private countdown: number | null = null
   private halo!: Phaser.GameObjects.Ellipse
   private status!: Phaser.GameObjects.Text
+  private spectating!: Phaser.GameObjects.Text
+  private followedId?: string
   private ownId?: string
   private lastSend = 0
   private lastPing = 0
   private pingMs?: number
   private stopped = false
+  private stoppedForMenu = false
 
-  constructor() {
+  constructor(
+    private readonly arena: ArenaEntry,
+    private readonly isMenuOpen: () => boolean,
+    private readonly onFinish: (finished: boolean) => void,
+  ) {
     super('arena')
   }
 
   preload() {
     BossPreview.preload(this)
+    ArenaAudio.preload(this)
     this.load.image(textures.room, roomUrl)
     this.load.image(textures.arrow, arrowUrl)
     this.load.image(textures.pulse[0], pulse0Url)
     this.load.image(textures.pulse[1], pulse1Url)
-    this.load.image(textures.archer.down, downUrl)
-    this.load.image(textures.archer.up, upUrl)
-    this.load.image(textures.archer.left, leftUrl)
-    this.load.image(textures.archer.right, rightUrl)
+    preloadHeroes(this)
+    preloadWeapons(this)
+    SwordSwing.preload(this)
   }
 
   create() {
     this.players.clear()
-    this.arrows.clear()
+    this.projectiles.clear()
     this.pulses.clear()
+    this.localPlayer = undefined
+    this.shields = this.add.graphics().setDepth(4)
+    this.groves = this.add.graphics().setDepth(1)
     this.localHp = 100
     this.localActive = true
     this.outcome = 'playing'
-    this.runId = 0
+    this.countdown = null
     this.ownId = undefined
+    this.followedId = undefined
     this.stopped = false
+    this.stoppedForMenu = false
     this.lastPing = 0
     this.pingMs = undefined
-    this.add.image(0, 0, textures.room).setOrigin(0).setDisplaySize(400, 225)
-    this.boss = new BossPreview(this)
+    createWalkAnimations(this)
+    this.boss = undefined
+    const room = this.add.image(0, 0, textures.room).setOrigin(0)
+    this.cameras.main.setBounds(0, 0, room.width, room.height)
     this.halo = this.add.ellipse(0, 0, 22, 8, 0xffef94, 0.5).setVisible(false)
     this.status = this.add.text(4, 215, 'Connecting...', {
       fontFamily: 'monospace', fontSize: '8px', color: '#ffffff', backgroundColor: '#202028',
-    }).setDepth(100)
-    this.bossHealth = this.add.text(300, 4, 'Boss HP: --', {
-      fontFamily: 'monospace', fontSize: '8px', color: '#ffffff', backgroundColor: '#202028',
-    }).setDepth(100)
+    }).setScrollFactor(0).setDepth(100)
+    this.spectating = this.add.text(200, 6, '', {
+      fontFamily: 'monospace', fontSize: '10px', color: '#ffdc7c', backgroundColor: '#202028',
+      padding: { x: 4, y: 2 },
+    }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(100).setVisible(false)
+    this.meters = new CombatMeters(this)
+    this.audio = new ArenaAudio(this.sound)
     this.result = this.add.text(200, 95, '', {
       fontFamily: 'monospace', fontSize: '18px', color: '#ffffff', backgroundColor: '#202028',
-    }).setOrigin(0.5).setDepth(100).setVisible(false)
-    this.retryButton = this.add.text(200, 125, 'Retry', {
-      fontFamily: 'monospace', fontSize: '14px', color: '#ffffff', backgroundColor: '#74452d', padding: { x: 8, y: 4 },
-    }).setOrigin(0.5).setDepth(100).setVisible(false).setInteractive({ useHandCursor: true })
-    this.retryButton.on('pointerdown', (_pointer: Phaser.Input.Pointer, _x: number, _y: number, event: Phaser.Types.Input.EventData) => {
-      event.stopPropagation()
-      if (this.outcome !== 'playing' || !this.localActive) this.match.retry(this.runId)
-    })
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(100).setVisible(false)
     this.controls = new GameInput(this)
-    this.match = new MatchClient()
+    this.match = new MatchClient(this.arena)
     this.input.on('pointerdown', this.fire, this)
     const disconnect = () => {
       if (this.stopped) return
@@ -96,127 +124,287 @@ export class ArenaScene extends Phaser.Scene {
       this.input.off('pointerdown', this.fire, this)
       this.events.off('shutdown', disconnect)
       this.events.off('destroy', disconnect)
+      this.audio.stop()
       this.match.close()
     }
     this.events.once('shutdown', disconnect)
     this.events.once('destroy', disconnect)
     void this.match.connect(
       (players, ownId) => { if (!this.stopped) this.renderPlayers(players, ownId) },
-      () => { if (!this.stopped) this.status.setText('Disconnected. Leave and rejoin to retry.') },
+      () => {
+        if (this.stopped) return
+        this.audio.stop()
+        this.meters.showAbility()
+        this.status.setText('Disconnected. Return to the room to rejoin.')
+      },
       (pingMs) => { this.pingMs = pingMs },
       (state) => { if (!this.stopped) this.renderCombat(state) },
-    ).catch(() => {
-      if (!this.stopped) this.status.setText('Connection failed. Start server, then rejoin.')
+    ).catch((error) => {
+      if (this.stopped) return
+      console.error('Arena connection failed:', error.message)
+      this.status.setText('Could not join the arena. Return to the room.')
     })
   }
 
   private renderPlayers(players: Player[], ownId: string) {
     this.ownId = ownId
     const localPlayer = players.find(player => player.id === ownId)
+    this.localPlayer = localPlayer
     if (localPlayer) {
       this.localHp = localPlayer.hp
       this.localActive = localPlayer.active
     }
     this.updateMenu()
     // Keep the waiting player's last view still until they choose to join.
-    if (!this.localActive) return
+    if (!this.localActive) {
+      this.spectating.setVisible(false)
+      this.halo.setVisible(false)
+      return
+    }
     const present = new Set(players.map(player => player.id))
-    for (const [id, sprite] of this.players) {
+    for (const [id, hero] of this.players) {
       if (!present.has(id)) {
-        sprite.destroy()
+        hero.body.destroy()
+        hero.weapon.destroy()
+        hero.damage.destroy()
+        hero.heal.destroy()
+        hero.label.destroy()
+        hero.swing?.destroy()
         this.players.delete(id)
       }
     }
-    for (const player of players) {
-      let sprite = this.players.get(player.id)
-      if (!sprite) {
-        sprite = this.add.image(player.x, player.y, textures.archer[player.facing])
-          .setOrigin(0.5, 1).setDisplaySize(32, 32)
-        this.players.set(player.id, sprite)
+    this.meters.showPlayers(players, ownId)
+    this.shields.clear()
+    for (const [index, player] of players.entries()) {
+      let hero = this.players.get(player.id)
+      if (!hero) {
+        // The exports anchor every pose at the bottom center of the 32px frame.
+        const body = this.add.sprite(player.x, player.y, 'archer-idle-right').setOrigin(0.5, 1).setDepth(2)
+        const damage = this.add.text(0, 0, '', {
+          fontFamily: 'monospace', fontSize: '12px', color: '#ff6565', stroke: '#24151c', strokeThickness: 3,
+        }).setOrigin(0.5, 1).setDepth(7).setVisible(false)
+        const heal = this.add.text(0, 0, '', {
+          fontFamily: 'monospace', fontSize: '11px', color: '#9effbd', stroke: '#24151c', strokeThickness: 3,
+        }).setOrigin(0.5, 1).setDepth(7).setVisible(false)
+        const label = this.add.text(0, 0, player.username || `${player.hero} ${index + 1}`, {
+          fontFamily: 'monospace', fontSize: '8px', color: '#ffffff', stroke: '#24151c', strokeThickness: 2,
+        }).setOrigin(0.5, 0).setDepth(8)
+        hero = { body, damage, heal, label, player, alive: false, weapon: createWeapon(this, player.hero) }
+        if (player.hero === 'warrior') hero.swing = new SwordSwing(this)
+        this.players.set(player.id, hero)
       }
-      sprite.setPosition(player.x, player.y).setTexture(textures.archer[player.facing])
-        .setAlpha(player.hp > 0 ? 1 : 0.35).setVisible(player.active)
-      if (player.id === ownId) {
-        this.localHp = player.hp
-        this.localActive = player.active
-        this.halo.setPosition(player.x, player.y - 2).setVisible(player.active)
+      hero.player = player
+      hero.alive = player.active && player.hp > 0
+      hero.label.setPosition(Math.round(player.x), Math.round(player.y) + 9)
+        .setVisible(player.active).setAlpha(hero.alive ? 1 : 0.55)
+      updateHero(hero.body, player)
+      // Keep the amount readable even when the fist covers the hero.
+      hero.damage.setVisible(player.active && !!player.hit)
+      if (player.hit) {
+        hero.damage.setText(`-${player.hit.damage}`)
+          .setPosition(player.x, player.y - 54 + player.hit.remainingMs / 40)
       }
+      hero.heal.setVisible(hero.alive && !!player.heal)
+      if (hero.alive && player.heal) {
+        hero.heal.setText(`+${player.heal.amount}`)
+          .setPosition(player.x + (player.hit ? 18 : 0), player.y - 52 + player.heal.remainingMs / 40)
+        this.shields.fillStyle(0x9effd5).fillRect(player.x - 4, player.y - 38, 9, 3)
+        this.shields.fillRect(player.x - 1, player.y - 41, 3, 9)
+      }
+      if (player.active && player.shieldMs > 0) {
+        this.shields.fillStyle(0x79cfff, 0.12).fillCircle(player.x, player.y - 16, 21)
+        this.shields.lineStyle(2, 0x9deaff, 0.9).strokeCircle(player.x, player.y - 16, 21)
+      }
+      hero.swing?.sync(player, this.time.now)
+      hero.weapon.setPosition(player.grip.x, player.grip.y).setVisible(hero.alive && !player.swing)
+      if (player.id !== ownId) aimWeapon(hero.weapon, player.aimX, player.aimY)
     }
-    this.status.setText(`HP: ${this.localHp} | players: ${players.length} | ping: ${this.pingMs === undefined ? "--" : `${this.pingMs} ms`}`)
+    if (this.outcome !== 'victory') this.followPlayer()
+    const name = localPlayer?.username ? `${localPlayer.username} | ` : ''
+    const ping = this.pingMs === undefined ? '--' : `${this.pingMs} ms`
+    this.status.setText(`${name}players: ${players.length} | ping: ${ping}`)
+  }
+
+  private followPlayer(direction = 0) {
+    const living = [...this.players].filter(([, hero]) => hero.alive)
+    const watching = this.localHp <= 0 && living.length > 0
+    let id = this.ownId
+    if (watching) {
+      const current = living.findIndex(([id]) => id === this.followedId)
+      const index = current < 0 ? 0 : (current + direction + living.length) % living.length
+      id = living[index][0]
+    }
+    const hero = id && this.players.get(id)
+    if (!hero) return
+    if (id !== this.followedId) {
+      this.cameras.main.startFollow(hero.body, true, 1, 1, 0, 40)
+      this.followedId = id
+    }
+    this.halo.setPosition(hero.body.x, hero.body.y - 2).setVisible(hero.alive)
+    this.spectating.setVisible(watching)
+    if (watching) {
+      const keys = living.length > 1 ? '  ← →' : ''
+      this.spectating.setText(`Watching ${hero.label.text}${keys}`)
+    }
   }
 
   private fire(pointer: Phaser.Input.Pointer) {
-    if (this.outcome !== 'playing' || !this.localActive || this.localHp <= 0 || !pointer.leftButtonDown()) return
+    if (this.isMenuOpen() || !pointer.leftButtonDown()) return
+    if (this.countdown !== 0 || this.outcome !== 'playing' || !this.localActive || this.localHp <= 0) return
     const local = this.ownId && this.players.get(this.ownId)
     if (!local) return
-    const aim = this.controls.aimFrom(local.x, local.y - 16).normalize()
+    const aim = this.controls.aimFrom(local.weapon.x, local.weapon.y).normalize()
     this.match.fire(aim.x, aim.y)
   }
 
+  private finishFight(state: CombatState) {
+    // Close the personal menu before the lobby takes over the result screen.
+    this.onFinish(true)
+    if (state.outcome !== 'victory' || !this.localActive) return
+
+    // The fight has ended. Let everyone see the wall collapse, even from the far end.
+    this.boss?.startDefeat(this.time.now)
+    this.spectating.setVisible(false)
+    this.followedId = undefined
+    const camera = this.cameras.main
+    camera.stopFollow()
+    camera.pan((state.boss.left + state.boss.right) / 2, state.boss.bottom, 300, 'Sine.easeInOut')
+  }
+
   private renderCombat(state: CombatState) {
+    this.countdown = state.countdown
+    if (this.localActive) {
+      this.boss ??= new BossPreview(this, state.boss)
+      this.boss.syncPosition(state.boss, this.time.now)
+    }
+    const listener = this.followedId && this.players.get(this.followedId)
+    if (this.outcome === 'playing' && state.outcome !== 'playing') this.finishFight(state)
     this.outcome = state.outcome
-    this.runId = state.runId
     this.updateMenu()
+    const playing = this.countdown === 0 && this.outcome === 'playing'
+    this.meters.showAbility(playing ? this.localPlayer : undefined)
     if (!this.localActive) return
-    const present = new Set(state.arrows.map(arrow => arrow.id))
-    for (const [id, sprite] of this.arrows) {
-      if (!present.has(id)) {
-        sprite.destroy()
-        this.arrows.delete(id)
-      }
-    }
-    for (const arrow of state.arrows) {
-      let sprite = this.arrows.get(arrow.id)
-      if (!sprite) {
-        sprite = this.add.image(arrow.x, arrow.y, textures.arrow).setDisplaySize(5, 16)
-        this.arrows.set(arrow.id, sprite)
-      }
-      // The exported arrow points up, so add 90 degrees to the vector angle.
-      sprite.setPosition(arrow.x, arrow.y).setRotation(Math.atan2(arrow.dy, arrow.dx) + Math.PI / 2)
-    }
+    if (listener) this.audio.sync(state, listener.player, this.time.now)
+    this.renderGroves(state.groves)
+    this.renderAttacks(state)
+    this.pulseSpeed = state.pulseSpeed
+    this.pulseTime = this.time.now
     const pulseIds = new Set(state.pulses.map(pulse => pulse.id))
-    for (const [id, sprite] of this.pulses) {
+    for (const [id, { sprite }] of this.pulses) {
       if (!pulseIds.has(id)) {
         sprite.destroy()
         this.pulses.delete(id)
       }
     }
     for (const pulse of state.pulses) {
-      let sprite = this.pulses.get(pulse.id)
-      if (!sprite) {
-        sprite = this.add.image(pulse.x, pulse.y, textures.pulse[0]).setDisplaySize(8, 8).setDepth(5)
-        this.pulses.set(pulse.id, sprite)
-      }
-      sprite.setPosition(pulse.x, pulse.y)
+      const sprite = this.pulses.get(pulse.id)?.sprite ??
+        this.add.image(pulse.x, pulse.y, textures.pulse[0]).setDisplaySize(8, 8).setDepth(6)
+      this.pulses.set(pulse.id, { sprite, pulse })
     }
-    this.boss.showSlam(state.slamElapsed)
-    this.bossHealth.setText(`Boss HP: ${state.bossHp}`)
+    if (state.outcome !== 'victory') {
+      this.boss?.showAttack(state.attack, this.time.now)
+      if (listener) this.boss?.warnAboutPellets(this.cameras.main, listener.body, state.pulses)
+    }
+    this.meters.showBoss(state)
+  }
+
+  private renderGroves(groves: CombatState['groves']) {
+    this.groves.clear()
+    for (const { x, y, radius, remainingMs } of groves) {
+      const fade = Math.min(1, remainingMs / 500)
+      this.groves.fillStyle(0x36db97, 0.18 * fade).fillCircle(x, y, radius)
+      this.groves.lineStyle(2, 0x83ffce, 0.9 * fade).strokeCircle(x, y, radius)
+      this.groves.fillStyle(0x83ffce, 0.8 * fade).fillRect(x - 6, y - 2, 12, 4)
+      this.groves.fillRect(x - 2, y - 6, 4, 12)
+    }
+  }
+
+  private renderAttacks(state: CombatState) {
+    const present = new Set(state.projectiles.map(shot => shot.id))
+    for (const [id, sprite] of this.projectiles) {
+      if (!present.has(id)) {
+        sprite.destroy()
+        this.projectiles.delete(id)
+      }
+    }
+    for (const shot of state.projectiles) {
+      let sprite = this.projectiles.get(shot.id)
+      if (!sprite) {
+        sprite = shot.kind === 'arrow'
+          ? this.add.image(shot.x, shot.y, textures.arrow).setDisplaySize(5, 16)
+          : this.add.graphics()
+        this.projectiles.set(shot.id, sprite.setDepth(4))
+      }
+      sprite.setPosition(shot.x, shot.y)
+      if (shot.kind === 'arrow') sprite.setRotation(Math.atan2(shot.dy, shot.dx) + Math.PI / 2)
+    }
   }
 
   private updateMenu() {
-    const ended = this.outcome !== 'playing'
-    const waiting = !ended && !this.localActive
-    this.result.setText(waiting ? 'Ready to join?' : this.outcome === 'victory' ? 'Victory!' : 'Party defeated')
-      .setVisible(ended || waiting)
-    this.retryButton.setText(waiting ? 'Play' : 'Retry').setVisible(ended || waiting)
+    const message = this.countdown === null ? 'Waiting for party...' : String(this.countdown)
+    this.result.setText(message).setVisible(this.countdown !== 0)
   }
 
   update(time: number) {
+    if (this.boss && this.outcome === 'playing') {
+      this.meters.moveBoss(this.boss.updatePosition(this.time.now))
+    }
+    this.boss?.updateDefeat(this.time.now)
+    this.boss?.updateMarkers(this.cameras.main)
+    const abilityPressed = this.controls.abilityPressed()
+    const direction = this.controls.spectateDirection()
+    for (const hero of this.players.values()) hero.swing?.update(this.time.now)
+    for (const shot of this.projectiles.values()) {
+      if (shot instanceof Phaser.GameObjects.Graphics) drawPollen(shot, time)
+    }
     if (this.localActive) {
       const pulseTexture = textures.pulse[Math.floor(time / 250) % 2]
-      for (const pulse of this.pulses.values()) pulse.setTexture(pulseTexture)
+      // Move between snapshots, but never predict past one 50ms server tick.
+      const travel = this.pulseSpeed * Math.min(50, this.time.now - this.pulseTime) / 1000
+      for (const { sprite, pulse } of this.pulses.values()) {
+        sprite.setPosition(pulse.x + pulse.dx * travel, pulse.y + pulse.dy * travel)
+        if (sprite.texture.key !== pulseTexture) sprite.setTexture(pulseTexture)
+      }
     }
     if (this.ownId && time - this.lastPing >= 2000) {
       this.lastPing = time
       this.match.ping()
     }
-    if (time - this.lastSend < 50) return
-    this.lastSend = time
     const local = this.ownId && this.players.get(this.ownId)
-    if (!local || !this.localActive) return
+    if (!local || !this.localActive || this.outcome !== 'playing') return
+    if (this.localHp <= 0) {
+      if (direction && !this.isMenuOpen()) this.followPlayer(direction)
+      return
+    }
+    // Release held movement once, then keep rendering the fight without sending actions.
+    if (this.isMenuOpen()) {
+      if (!this.stoppedForMenu && this.countdown === 0 && this.outcome === 'playing') {
+        this.match.send({ x: 0, y: 0, aimX: 0, aimY: 0, lookX: 0 })
+        this.stoppedForMenu = true
+      }
+      return
+    }
+    this.stoppedForMenu = false
+
+    // Aim locally every frame. Other players receive the direction at the input rate.
+    const aim = this.controls.aimFrom(local.weapon.x, local.weapon.y).normalize()
+    if (abilityPressed && this.countdown === 0 && this.outcome === 'playing' && document.hasFocus()) {
+      const player = this.localPlayer
+      if (player?.abilityCooldownMs === 0) {
+        if (player.hero === 'warrior') this.match.shield()
+        if (player.hero === 'archer') this.match.arrowVolley(aim.x, aim.y)
+        if (player.hero === 'druid') {
+          const target = this.controls.cursorWorld()
+          this.match.grove(target.x, target.y)
+        }
+      }
+    }
+    aimWeapon(local.weapon, aim.x, aim.y)
+    if (this.countdown !== 0 || time - this.lastSend < 50) return
+    this.lastSend = time
     const movement = document.hasFocus() ? this.controls.movement() : new Phaser.Math.Vector2()
-    const aim = this.controls.aimFrom(local.x, local.y - 16).normalize()
-    this.match.send({ x: movement.x, y: movement.y, aimX: aim.x, aimY: aim.y })
+    const lookX = this.controls.aimFrom(local.body.x, local.body.y).x
+    this.match.send({ x: movement.x, y: movement.y, aimX: aim.x, aimY: aim.y, lookX })
   }
 }
 

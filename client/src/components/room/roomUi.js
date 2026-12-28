@@ -16,8 +16,7 @@ export const HEROES = [
     hp: 2,
     speed: 4,
     weapon: 'Bow: fast shots, long range',
-    q: 'Arrow rain: area damage',
-    e: 'Leap: dash backwards',
+    q: 'Arrow volley: 3 bursts of 5 arrows',
   },
   {
     id: 'warrior',
@@ -26,8 +25,7 @@ export const HEROES = [
     hp: 5,
     speed: 2,
     weapon: 'Sword: an arc swing in front',
-    q: 'Shield: less damage for a few seconds',
-    e: 'Taunt: the boss attacks the warrior',
+    q: 'Shield: half damage for 3 seconds',
   },
   {
     id: 'druid',
@@ -36,8 +34,7 @@ export const HEROES = [
     hp: 3,
     speed: 3,
     weapon: 'Staff: slow projectiles',
-    q: 'Grove: a healing zone on the ground',
-    e: 'Roots: slow the boss down',
+    q: 'Grove: heal allies for 3 seconds',
   },
 ]
 export const PIPS = 5
@@ -50,6 +47,7 @@ export function centred(sheet, id, boxWidth) {
 export const ROOM = {
   topbar: [0, 0, 400, 23],
   logo: [6, 0],
+  result: [127, 6, 149, 10],
   // Top right, where the list has PROFILE and LOG OUT; SETTINGS is the host's
   settings: { box: [282, 3, 61, 15], icon: ['icon_gear', 5, 4], word: ['txt_settings', 15, 4] },
   leave: { box: [348, 3, 46, 15], icon: ['icon_logout', 5, 4], word: ['txt_leave', 15, 4] },
@@ -98,7 +96,6 @@ export const ROOM = {
   pipStep: 4,
   weapon: { icon: [199, 150], text: [209, 149, 181, 9] },
   q: { icon: [197, 160], text: [209, 160, 181, 9] },
-  e: { icon: [197, 171], text: [209, 171, 181, 9] },
 
   // Under it: a line saying what happens next, then READY and START FIGHT (the host)
   hintY: 192,

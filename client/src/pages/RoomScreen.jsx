@@ -12,6 +12,7 @@ import '../components/lobby/LobbyKit.css'
 import '../components/lobby/LobbyList.css'
 import '../components/room/Room.css'
 import './LobbyScreen.css'
+import GameScreen, { GameResult } from './GameScreen.jsx'
 
 // How long LINK COPIED and NEW LINK READY stay on screen
 const NOTICE_MS = 3000
@@ -38,7 +39,7 @@ async function copyText(text) {
 /*
   A room (/room/:id), in sprites. The player picks a hero and gets Ready; the host can remove
   players, issue a new invite link, change the settings and start the fight once everyone is Ready.
-  The arena is not tied to rooms yet: in a fight the room says so, and the host ends it by hand.
+  Keep the lobby connection open while the party plays in its arena.
   Leaving, being removed or being in another room leads back to the list, which says why.
 */
 export default function RoomScreen() {
@@ -46,6 +47,9 @@ export default function RoomScreen() {
   const navigate = useNavigate()
   const scale = usePixelScale(getLobbyScale)
   const images = useRoomImages()
+  const [arena, setArena] = useState(null)
+  const [startFailed, setStartFailed] = useState(false)
+  const [resumeFailed, setResumeFailed] = useState(false)
   const [notice, setNotice] = useState(null)
   const [kicking, setKicking] = useState(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -67,6 +71,12 @@ export default function RoomScreen() {
   }, [])
 
   const { status, lobby, me, elsewhere, send, leave, reconnect } = useLobbyRoom(id, {
+    start: (entry) => {
+      setResumeFailed(false)
+      setArena(entry)
+    },
+    resumeFailed: () => setResumeFailed(true),
+    startFailed: () => setStartFailed(true),
     settings: (answer) => {
       if (answer.ok) closeSettings()
       else setSettingsError(answer.reason)
@@ -116,12 +126,25 @@ export default function RoomScreen() {
     return () => window.removeEventListener('keydown', onKey)
   }, [kickTarget])
 
+  if (live && lobby.status === 'fighting' && arena && arena.arenaId === lobby.arenaId) {
+    return <GameScreen arena={arena} onLeave={() => setArena(null)} />
+  }
+
+  // The lobby closes the arena as soon as the fight ends. Keep its result until dismissed.
+  if (live && arena && lobby.status === 'waiting' && ['victory', 'defeat'].includes(lobby.lastOutcome)) {
+    return <GameResult outcome={lobby.lastOutcome} onLeave={() => setArena(null)} />
+  }
+
   if (!images) return <main className="lobby" style={{ '--s': scale }} />
 
   const toList = { label: 'Room list', onClick: () => navigate('/lobby') }
 
   let screen
-  if (live || (status === 'reconnecting' && lobby)) {
+  if (live && resumeFailed && lobby.status === 'fighting') {
+    screen = <RoomStatus images={images} text="YOUR PLACE IN THE FIGHT EXPIRED" actions={[{ label: 'Back', onClick: () => setResumeFailed(false) }]} />
+  } else if (live && startFailed) {
+    screen = <RoomStatus images={images} text="COULD NOT START THE FIGHT" actions={[{ label: 'Back', onClick: () => setStartFailed(false) }]} />
+  } else if (live || (status === 'reconnecting' && lobby)) {
     screen = (
       <RoomView
         images={images}
@@ -135,6 +158,7 @@ export default function RoomScreen() {
           ready: (ready) => send('ready', ready),
           start: () => send('start'),
           finish: () => send('finish'),
+          resume: () => send('resume'),
           copy: async () => {
             if (await copyText(`${window.location.origin}/join/${lobby.inviteCode}`)) show('msg_link_copied')
           },
@@ -159,6 +183,14 @@ export default function RoomScreen() {
         images={images}
         text={status === 'lost' ? 'COULD NOT GET BACK INTO THE ROOM' : 'RECONNECTING...'}
         actions={status === 'lost' ? [{ label: 'Try again', onClick: reconnect }, toList] : [toList]}
+      />
+    )
+  } else if (status === 'accountChanged') {
+    screen = (
+      <RoomStatus
+        images={images}
+        text="ACCOUNT CHANGED IN ANOTHER TAB"
+        actions={[{ label: 'Sign in', onClick: () => navigate(`/login?next=/room/${id}`) }]}
       />
     )
   } else if (status === 'replaced') {

@@ -9,6 +9,30 @@ export class ApiError extends Error {
   }
 }
 
+// Remember only the expected account ID. The server still authenticates every request.
+const tabUserKey = 'oneboss:tabUserId'
+let tabUserId = null
+try {
+  tabUserId = sessionStorage.getItem(tabUserKey)
+} catch {
+  // Storage can be disabled. The in-memory check still covers reconnects.
+}
+
+function rememberTabUser(userId) {
+  tabUserId = userId
+  try {
+    if (userId) sessionStorage.setItem(tabUserKey, userId)
+    else sessionStorage.removeItem(tabUserKey)
+  } catch {
+    // Keep the in-memory ID until the page reloads.
+  }
+}
+
+export function matchesTabUser(userId) {
+  if (!tabUserId) rememberTabUser(userId)
+  return tabUserId === userId
+}
+
 async function post(path, body) {
   let res
   try {
@@ -22,6 +46,7 @@ async function post(path, body) {
   }
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new ApiError(res.status, data)
+  rememberTabUser(path === 'logout' ? null : data.id)
   return data
 }
 

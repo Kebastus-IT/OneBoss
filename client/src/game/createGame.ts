@@ -1,7 +1,13 @@
 ﻿import Phaser from 'phaser'
 import { ArenaScene } from './scenes/ArenaScene'
+import type { ArenaEntry } from './network/MatchClient'
 
-export function createGame(parent: HTMLElement) {
+export function createGame(
+  parent: HTMLElement,
+  arena: ArenaEntry,
+  isMenuOpen: () => boolean,
+  onFinish: (finished: boolean) => void,
+) {
   return new Phaser.Game({
     type: Phaser.AUTO, // WebGL with fall back to canvas
     parent, // the div (class game-container)
@@ -12,7 +18,7 @@ export function createGame(parent: HTMLElement) {
       mode: Phaser.Scale.FIT, // keep proporions, but streach it to the containers size, the parent aka div
       autoCenter: Phaser.Scale.CENTER_BOTH // just center in the parent in both directions
     },
-    scene: ArenaScene,
+    scene: new ArenaScene(arena, isMenuOpen, onFinish),
   })
 }
 

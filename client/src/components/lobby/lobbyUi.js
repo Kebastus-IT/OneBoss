@@ -147,6 +147,7 @@ export function getLobbyScale() {
 export const LIST = {
   topbar: [0, 0, 400, 23],
   logo: [6, 0],
+  username: [127, 6, 145, 10],
   profile: { box: [278, 3, 56, 15], icon: ['icon_user', 6, 4], word: ['txt_profile', 16, 4] },
   logout: { box: [340, 3, 54, 15], icon: ['icon_logout', 5, 4], word: ['txt_logout', 15, 4] },
   create: { box: [8, 27, 100, 21], icon: ['icon_plus', 9, 7], word: ['txt_create_room', 26, 7] },

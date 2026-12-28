@@ -1,3 +1,5 @@
+import { extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import helmet from 'helmet';
 import logger from 'morgan';
@@ -12,7 +14,12 @@ import errorHandler from './middleware/errorHandler.js';
 const app = express();
 app.set('trust proxy', 1);
 
-app.use(helmet());
+// Phaser loads sprite sheets through temporary blob URLs.
+app.use(helmet({
+    contentSecurityPolicy: {
+        directives: { imgSrc: ["'self'", 'data:', 'blob:'] },
+    },
+}));
 app.use(logger('dev'));
 app.use(express.json());
 app.use(cookieParser());
@@ -32,6 +39,19 @@ app.use('/api/profile', profileRouter);
 app.use('/api/leaderboards', leaderboardsRouter);
 // The heroes and their numbers (game/heroes.js): the same for everyone, no sign-in needed
 app.get('/api/heroes', (req, res) => res.json({ heroes: Object.values(HEROES) }));
+
+if (process.env.NODE_ENV === 'production') {
+    const clientDist = fileURLToPath(new URL('../../client/dist/', import.meta.url));
+    app.use(express.static(clientDist));
+
+    // Direct visits to React routes (including invite links) need the app shell.
+    app.get('/{*path}', (req, res, next) => {
+        if (/^\/(api|matchmake)(\/|$)/i.test(req.path) || extname(req.path) || !req.accepts('html')) {
+            return next();
+        }
+        res.sendFile('index.html', { root: clientDist });
+    });
+}
 
 app.use((req, res) => res.status(404).json({ error: 'Not Found' }));
 app.use(errorHandler);

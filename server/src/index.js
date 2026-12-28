@@ -37,7 +37,7 @@ const gameServer = defineServer({
     },
 });
 
-await gameServer.listen(port);
+await gameServer.listen(port, '0.0.0.0');
 console.log(`Server: http://localhost:${port}`);
 
 // Rooms live in memory: after a restart, lobbies get theirs back

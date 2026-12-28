@@ -56,26 +56,23 @@ export type CombatState = {
   outcome: 'playing' | 'victory' | 'defeat'
   runId: number
 }
-export type ArenaResult = { outcome: 'victory' | 'defeat', retry: () => void }
 export type PlayerInput = { x: number, y: number, aimX: number, aimY: number, lookX: number }
 
 export class MatchClient {
   private room?: Room
   private closed = false
 
-  constructor(private readonly arena?: ArenaEntry) {}
+  constructor(private readonly arena: ArenaEntry) {}
 
   async connect(onPlayers: (players: Player[], ownId: string) => void, onDisconnect: () => void, onPing: (milliseconds: number) => void, onCombat: (state: CombatState) => void) {
     const client = new Client(GAME_SERVER_URL)
-    const room = this.arena
-      ? await client.joinById(this.arena.arenaId, { ticket: this.arena.ticket })
-      : await client.joinOrCreate('arena')
+    const room = await client.joinById(this.arena.arenaId, { ticket: this.arena.ticket })
     if (this.closed) {
       await room.leave()
       return
     }
     // Party reconnects use a fresh ticket from the lobby.
-    if (this.arena) room.reconnection.enabled = false
+    room.reconnection.enabled = false
     this.room = room
     room.onMessage('players', (players: Player[]) => onPlayers(players, room.sessionId))
     room.onMessage('combat', (state: CombatState) => onCombat(state))
@@ -97,10 +94,6 @@ export class MatchClient {
 
   fire(x: number, y: number) {
     this.room?.send('fire', { x, y })
-  }
-
-  retry(runId: number) {
-    this.room?.send('retry', runId)
   }
 
   ping() {

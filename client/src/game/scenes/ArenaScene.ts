@@ -9,10 +9,9 @@ import { SwordSwing } from '../rendering/SwordSwing'
 import { drawPollen } from '../rendering/Pollen'
 import { GameInput } from '../input/GameInput'
 import { BossPreview } from '../rendering/BossPreview'
-import { DEFEAT_MS } from '../rendering/BossDefeat'
 import { CombatMeters } from '../rendering/CombatMeters'
 import { ArenaAudio } from '../audio/ArenaAudio'
-import { MatchClient, type ArenaEntry, type ArenaResult, type Player, type CombatState } from '../network/MatchClient'
+import { MatchClient, type ArenaEntry, type Player, type CombatState } from '../network/MatchClient'
 
 const textures = {
   room: 'room',
@@ -44,10 +43,8 @@ export class ArenaScene extends Phaser.Scene {
   private meters!: CombatMeters
   private audio!: ArenaAudio
   private result!: Phaser.GameObjects.Text
-  private retryButton!: Phaser.GameObjects.Text
   private outcome: CombatState['outcome'] = 'playing'
   private countdown: number | null = null
-  private runId = 0
   private halo!: Phaser.GameObjects.Ellipse
   private status!: Phaser.GameObjects.Text
   private spectating!: Phaser.GameObjects.Text
@@ -60,9 +57,9 @@ export class ArenaScene extends Phaser.Scene {
   private stoppedForMenu = false
 
   constructor(
-    private readonly arena: ArenaEntry | undefined,
+    private readonly arena: ArenaEntry,
     private readonly isMenuOpen: () => boolean,
-    private readonly onResult: (result: ArenaResult | null) => void,
+    private readonly onFinish: (finished: boolean) => void,
   ) {
     super('arena')
   }
@@ -90,7 +87,6 @@ export class ArenaScene extends Phaser.Scene {
     this.localActive = true
     this.outcome = 'playing'
     this.countdown = null
-    this.runId = 0
     this.ownId = undefined
     this.followedId = undefined
     this.stopped = false
@@ -114,13 +110,6 @@ export class ArenaScene extends Phaser.Scene {
     this.result = this.add.text(200, 95, '', {
       fontFamily: 'monospace', fontSize: '18px', color: '#ffffff', backgroundColor: '#202028',
     }).setOrigin(0.5).setScrollFactor(0).setDepth(100).setVisible(false)
-    this.retryButton = this.add.text(200, 125, 'Retry', {
-      fontFamily: 'monospace', fontSize: '14px', color: '#ffffff', backgroundColor: '#74452d', padding: { x: 8, y: 4 },
-    }).setOrigin(0.5).setScrollFactor(0).setDepth(100).setVisible(false).setInteractive({ useHandCursor: true })
-    this.retryButton.on('pointerdown', (_pointer: Phaser.Input.Pointer, _x: number, _y: number, event: Phaser.Types.Input.EventData) => {
-      event.stopPropagation()
-      if (!this.isMenuOpen() && !this.localActive && this.outcome === 'playing') this.match.retry(this.runId)
-    })
     this.controls = new GameInput(this)
     this.match = new MatchClient(this.arena)
     this.input.on('pointerdown', this.fire, this)
@@ -141,7 +130,7 @@ export class ArenaScene extends Phaser.Scene {
         if (this.stopped) return
         this.audio.stop()
         this.meters.showAbility()
-        this.status.setText(this.arena ? 'Disconnected. Return to the room to rejoin.' : 'Disconnected. Leave and rejoin to retry.')
+        this.status.setText('Disconnected. Return to the room to rejoin.')
       },
       (pingMs) => { this.pingMs = pingMs },
       (state) => { if (!this.stopped) this.renderCombat(state) },
@@ -263,19 +252,10 @@ export class ArenaScene extends Phaser.Scene {
     this.match.fire(aim.x, aim.y)
   }
 
-  private changeOutcome(state: CombatState) {
-    if (state.outcome === 'playing') {
-      // The new player snapshot arrives before the new run's combat snapshot.
-      if (this.localActive) this.followPlayer()
-      this.onResult(null)
-      return
-    }
-
-    const result = { outcome: state.outcome, retry: () => this.match.retry(state.runId) }
-    if (state.outcome === 'defeat' || !this.localActive) {
-      this.onResult(result)
-      return
-    }
+  private finishFight(state: CombatState) {
+    // Close the personal menu before the lobby takes over the result screen.
+    this.onFinish(true)
+    if (state.outcome !== 'victory' || !this.localActive) return
 
     // The fight has ended. Let everyone see the wall collapse, even from the far end.
     this.boss?.startDefeat(this.time.now)
@@ -284,20 +264,16 @@ export class ArenaScene extends Phaser.Scene {
     const camera = this.cameras.main
     camera.stopFollow()
     camera.pan((state.boss.left + state.boss.right) / 2, state.boss.bottom, 300, 'Sine.easeInOut')
-    this.time.delayedCall(DEFEAT_MS, () => {
-      if (this.outcome === 'victory' && this.runId === state.runId) this.onResult(result)
-    })
   }
 
   private renderCombat(state: CombatState) {
     this.countdown = state.countdown
     if (this.localActive) {
-      this.boss ??= new BossPreview(this, state.boss, !this.arena && import.meta.env.DEV)
+      this.boss ??= new BossPreview(this, state.boss)
     }
     const listener = this.followedId && this.players.get(this.followedId)
-    if (this.outcome !== state.outcome) this.changeOutcome(state)
+    if (this.outcome === 'playing' && state.outcome !== 'playing') this.finishFight(state)
     this.outcome = state.outcome
-    this.runId = state.runId
     this.updateMenu()
     const playing = this.countdown === 0 && this.outcome === 'playing'
     this.meters.showAbility(playing ? this.localPlayer : undefined)
@@ -360,15 +336,8 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   private updateMenu() {
-    if (this.countdown !== 0) {
-      const message = this.countdown === null ? 'Waiting for party...' : String(this.countdown)
-      this.result.setText(message).setVisible(true)
-      this.retryButton.setVisible(false)
-      return
-    }
-    const waiting = this.outcome === 'playing' && !this.localActive
-    this.result.setText('Ready to join?').setVisible(waiting)
-    this.retryButton.setText('Play').setVisible(!this.arena && waiting)
+    const message = this.countdown === null ? 'Waiting for party...' : String(this.countdown)
+    this.result.setText(message).setVisible(this.countdown !== 0)
   }
 
   update(time: number) {

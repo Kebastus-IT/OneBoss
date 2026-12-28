@@ -280,6 +280,9 @@ export class ArenaRoom extends Room {
   }
 
   async onCreate({ lobbyId, heroes } = {}) {
+    if (!lobbyId && process.env.NODE_ENV === 'production') {
+      throw new Error('Start a fight from a lobby');
+    }
     if (lobbyId) {
       this.lobbyId = lobbyId;
       this.countdownMs = null;
@@ -292,7 +295,7 @@ export class ArenaRoom extends Room {
       // Party arenas close through the lobby so it cannot stay stuck in "fighting".
       this.autoDispose = false;
       this.loadTimeout = this.clock.setTimeout(() => this.returnToLobby('cancelled'), LOAD_TIMEOUT_MS);
-      // Keep the public PLAY button from joining a party's fight.
+      // Party fights accept only the lobby's arena tickets.
       await this.setPrivate(true);
     }
 

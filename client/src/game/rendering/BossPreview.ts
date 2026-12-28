@@ -11,8 +11,6 @@ const sheets = import.meta.glob<string>('../assets/boss/{boss-*,tell-*,slam-boss
   eager: true, query: '?url', import: 'default',
 })
 const fists = { left, right }
-const slamDuration = left.frameDurationsMs.reduce((sum, ms) => sum + ms, 0)
-const contactTime = left.contactTimesMs.find(panel => panel.panel === 'impact-cap')!.ms
 const slot = layouts.left.panels.find(panel => panel.id === 'impact-cap')!.slot
 const impactOffsetY = slot.y + slot.depth / 2
 type Hand = keyof typeof fists
@@ -22,7 +20,6 @@ export class BossPreview {
   private face: Phaser.GameObjects.Sprite
   private fists: Record<Hand, Phaser.GameObjects.Sprite>
   private effects: Record<Hand, SlamEffects>
-  private preview: string | null
   private warnings: Phaser.GameObjects.Rectangle[]
   private bossMarker: Phaser.GameObjects.Text
   private slamMarkers: Phaser.GameObjects.Text[]
@@ -47,8 +44,7 @@ export class BossPreview {
     }
   }
 
-  constructor(private readonly scene: Phaser.Scene, bounds: CombatState['boss'], allowPreview: boolean) {
-    this.preview = allowPreview ? new URLSearchParams(window.location.search).get('bossPreview') : null
+  constructor(private readonly scene: Phaser.Scene, bounds: CombatState['boss']) {
     const center = (bounds.left + bounds.right) / 2
     this.face = scene.add.sprite(center, bounds.top, 'boss-idle', 0).setOrigin(0.5, 0)
     this.warnings = [0, 1].map(() => scene.add.rectangle(0, 0, 1, 1, 0xff5733, 0.32)
@@ -122,16 +118,7 @@ export class BossPreview {
     this.effects.right.hide()
 
     if (!attack) {
-      this.showFace(this.preview === 'bite' ? 'boss-bite' : 'boss-idle', now, true)
-      if (this.preview === 'both') {
-        const elapsed = now % slamDuration
-        const contact = elapsed >= contactTime
-        if (!contact) this.showFace('tell-both-fists', elapsed)
-        const right = layouts.right.exampleArenaOrigin
-        const left = layouts.left.exampleArenaOrigin
-        this.showFist('right', right.x, right.y, elapsed, contact)
-        this.showFist('left', left.x, left.y, elapsed, contact)
-      }
+      this.showFace('boss-idle', now)
       return
     }
 

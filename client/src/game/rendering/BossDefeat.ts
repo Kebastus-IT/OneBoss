@@ -1,8 +1,6 @@
 import type Phaser from 'phaser'
 import { drawDebris } from './ImpactDebris'
 
-export const DEFEAT_MS = 1350
-
 export class BossDefeat {
   private pieces: { image: Phaser.GameObjects.Image, x: number, y: number, delay: number, drift: number }[] = []
   private dust: Phaser.GameObjects.Graphics

@@ -15,6 +15,7 @@ function watchArena(room) {
     if (combat.projectiles.some(arrow => arrow.x > 400)) view.crossedOldBoundary = true
     view.boss = combat.boss
     view.bossHp = combat.bossHp
+    view.bossMaxHp = combat.bossMaxHp
   })
   return view
 }
@@ -37,7 +38,7 @@ test('one archer shot reaches both players and deals 10 damage', async t => {
   const teammateView = watchArena(teammate)
 
   const views = [shooterView, teammateView]
-  await waitFor(() => views.every(view => view.players.length === 2 && view.bossHp === 100),
+  await waitFor(() => views.every(view => view.players.length === 2 && view.bossHp === view.bossMaxHp && view.bossMaxHp > 0),
     'both players to see the full-health boss')
 
   // Aim from the bow toward the center of the boss in arena coordinates.
@@ -48,8 +49,8 @@ test('one archer shot reaches both players and deals 10 damage', async t => {
   const distance = Math.hypot(dx, dy)
   shooter.send('fire', { x: dx / distance, y: dy / distance })
 
-  await waitFor(() => views.every(view => view.firstArrow && view.bossHp === 90),
-    'both players to see the arrow and 90 boss HP')
+  await waitFor(() => views.every(view => view.firstArrow && view.bossHp === view.bossMaxHp - 10),
+    'both players to see the arrow and 10 damage')
   assert.equal(shooterView.firstArrow.id, teammateView.firstArrow.id)
   assert.ok(views.every(view => view.crossedOldBoundary))
 })

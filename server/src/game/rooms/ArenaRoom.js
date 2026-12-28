@@ -1,8 +1,8 @@
 ﻿import { matchMaker, Room } from '@colyseus/core';
 import { readArenaTicket } from '../roomTicket.js';
 import { startAttack, advanceAttack, SLAM_TIMING, BITE_TIMING } from '../rules/bossTimeline.js';
-import { BOSS_MAX_HP, HERO_STATS, hitsBoss, swordHitsBoss,
-  ARENA, FLOOR, BOSS, weaponGrip, outsideArena, ARROW_VOLLEY, SHIELD, damagePlayer, GROVE, healInGrove, SLAM_FIRST_MS, SLAM_INTERVAL_MS,
+import { bossBalance, HERO_STATS, hitsBoss, swordHitsBoss,
+  ARENA, FLOOR, BOSS, weaponGrip, outsideArena, ARROW_VOLLEY, SHIELD, damagePlayer, GROVE, healInGrove, SLAM_FIRST_MS,
   BITE_ZONE, BITE_DAMAGE, BITE_COOLDOWN_MS, inBiteZone,
   slamLanes, SLAM_DAMAGE, PULSE_ANGLES,
   PULSE_SPEED, PULSE_DAMAGE, hitsPlayer, SWING_CUT_MS, SWING_CONTACT_MS, SWING_DURATION_MS } from '../rules/combat.js';
@@ -21,13 +21,14 @@ const RETURN_TIMEOUT_MS = 30_000;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 export class ArenaRoom extends Room {
-  maxClients = 6;
+  maxClients = 4;
   players = new Map();
   projectiles = new Map();
   nextProjectileId = 0;
   sounds = [];
   nextSoundId = 0;
-  bossHp = BOSS_MAX_HP;
+  balance = bossBalance([{ hero: 'archer' }]);
+  bossHp = this.balance.maxHp;
   pulses = new Map();
   groves = new Set();
   nextPulseId = 0;
@@ -49,7 +50,8 @@ export class ArenaRoom extends Room {
     this.runId++;
     this.sounds.length = 0;
     this.outcome = 'playing';
-    this.bossHp = BOSS_MAX_HP;
+    this.balance = bossBalance([this.players.get(requesterId)]);
+    this.bossHp = this.balance.maxHp;
     this.projectiles.clear();
     this.pulses.clear();
     this.groves.clear();
@@ -72,7 +74,8 @@ export class ArenaRoom extends Room {
       x: ARENA.width / 2 + (index - 2) * 32, y: 184,
       moveX: 0, moveY: 0, aimX: 0, aimY: -1, moving: false, facing: 'right',
       hitUntil: 0, lastDamage: 0, lastInput: Date.now(), nextAttackAt: 0,
-      nextAbilityAt: 0, shieldUntil: 0, healUntil: 0, lastHeal: 0, volley: null, swing: null,
+      nextAbilityAt: 0, shieldUntil: 0, healUntil: 0, lastHeal: 0, nextGroveHealAt: 0,
+      volley: null, swing: null,
     };
   }
 
@@ -222,11 +225,11 @@ export class ArenaRoom extends Room {
     const targets = [...this.players.values()].filter(player => player.active && player.hp > 0);
     if (!targets.length) return;
     // Lock both positions now, even if a target moves or disconnects during the warning.
-    const lanes = slamLanes(targets, this.slamCount);
+    const lanes = slamLanes(targets, this.slamCount, this.balance.doubleSlamEvery);
     this.slamCount++;
     // A bite can delay a slam. Start its full warning when the boss is free.
     this.attack = startAttack('slam', lanes, SLAM_TIMING, this.elapsedMs);
-    this.nextSlamAt = this.elapsedMs + SLAM_INTERVAL_MS;
+    this.nextSlamAt = this.elapsedMs + this.balance.slamIntervalMs;
   }
 
   impactSlam(lanes) {
@@ -282,6 +285,9 @@ export class ArenaRoom extends Room {
       this.countdownMs = null;
       this.roster = new Map(heroes.map(player => [player.id, player]));
       this.maxClients = this.roster.size;
+      // Lock difficulty to the starting roster, including duplicate heroes.
+      this.balance = bossBalance(heroes);
+      this.bossHp = this.balance.maxHp;
 
       // Party arenas close through the lobby so it cannot stay stuck in "fighting".
       this.autoDispose = false;
@@ -295,7 +301,10 @@ export class ArenaRoom extends Room {
       const player = this.players.get(client.sessionId);
       if (!player || runId !== this.runId) return;
       if (this.outcome !== 'playing') this.resetRun(client.sessionId);
-      else if (!player.active) player.active = true;
+      else if (!player.active) {
+        player.active = true;
+        this.scaleTestArena();
+      }
     });
     this.onMessage('ping', (client, sentAt) => {
       if (typeof sentAt === 'number' && Number.isFinite(sentAt)) client.send('pong', sentAt);
@@ -427,7 +436,7 @@ export class ArenaRoom extends Room {
         swing: p.swing && { angle: p.swing.angle, reach: HERO_STATS.warrior.reach, elapsed: this.elapsedMs - p.swing.startedAt },
       })));
       this.broadcast('combat', { projectiles: Array.from(this.projectiles.values()),
-        bossHp: this.bossHp, bossMaxHp: BOSS_MAX_HP,
+        bossHp: this.bossHp, bossMaxHp: this.balance.maxHp,
         sounds: this.sounds.splice(0),
         pulses: Array.from(this.pulses.values()),
         groves: Array.from(this.groves, grove => ({
@@ -466,6 +475,16 @@ export class ArenaRoom extends Room {
     return member;
   }
 
+  // Public test matches allow late joins. Only increase difficulty when the
+  // group grows, preserving damage and avoiding a second increase on rejoining.
+  scaleTestArena() {
+    const active = [...this.players.values()].filter(player => player.active);
+    const balance = bossBalance(active);
+    if (balance.maxHp <= this.balance.maxHp) return;
+    this.bossHp += balance.maxHp - this.balance.maxHp;
+    this.balance = balance;
+  }
+
   onJoin(client) {
     let player;
     if (this.lobbyId) {
@@ -484,6 +503,7 @@ export class ArenaRoom extends Room {
     player.username = client.auth.username;
     player.active = this.outcome === 'playing';
     this.players.set(client.sessionId, player);
+    if (!this.lobbyId && player.active) this.scaleTestArena();
 
     // The scene connects after loading its assets. Start once the whole party is here.
     if (this.countdownMs === null && this.clients.length === this.roster.size) {

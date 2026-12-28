@@ -1,10 +1,23 @@
-﻿export const BOSS_MAX_HP = 100;
-// Each health pip is 40 HP and each speed pip is 25 world pixels per second.
+﻿// Each health pip is 40 HP and each speed pip is 25 world pixels per second.
 export const HERO_STATS = {
   archer: { maxHp: 80, speed: 100, attack: 'arrow', damage: 10, cooldownMs: 350, projectileSpeed: 220 },
   warrior: { maxHp: 200, speed: 50, attack: 'sword', damage: 25, cooldownMs: 600, reach: 44, halfAngle: 50 * Math.PI / 180 },
   druid: { maxHp: 120, speed: 75, attack: 'pollen', damage: 8, cooldownMs: 550, projectileSpeed: 135 },
 };
+// Each hero contributes a solo health budget based on their sustained damage.
+const BOSS_HP_BY_HERO = { archer: 600, warrior: 700, druid: 260 };
+
+export function bossBalance(party) {
+  const extraPlayers = party.length - 1;
+  const baseHp = party.reduce((sum, player) => sum + BOSS_HP_BY_HERO[player.hero], 0);
+  return {
+    // Add 10% per extra player for the time teammates can attack while one dodges.
+    maxHp: Math.round(baseHp * (1 + extraPlayers * 0.1)),
+    slamIntervalMs: 5000 - 500 * extraPlayers,
+    doubleSlamEvery: party.length >= 3 ? 2 : 3,
+  };
+}
+
 export const ARROW_VOLLEY = {
   batches: 3, intervalMs: 200, cooldownMs: 5000, damage: 2,
   offsets: [-14, -7, 0, 7, 14].map(degrees => degrees * Math.PI / 180),
@@ -16,7 +29,11 @@ export const GROVE = { radius: 60, healing: 8, intervalMs: 500, durationMs: 3000
 
 export function healInGrove(player, grove, elapsedMs) {
   if (!player.active || player.hp <= 0 || player.hp >= player.maxHp) return;
+  // Overlapping groves share a healing interval per recipient. Use scheduled
+  // tick times so a late simulation step doesn't skip the next regular heal.
+  if (grove.nextHealAt < player.nextGroveHealAt) return;
   if (Math.hypot(player.x - grove.x, player.y - grove.y) > GROVE.radius) return;
+  player.nextGroveHealAt = grove.nextHealAt + GROVE.intervalMs;
   player.lastHeal = Math.min(player.maxHp - player.hp, GROVE.healing);
   player.hp += player.lastHeal;
   player.healUntil = elapsedMs + 400;
@@ -127,8 +144,6 @@ export function inBiteZone(player) {
 
 // Slam timing uses the same clock as the room simulation, in milliseconds.
 export const SLAM_FIRST_MS = 2500;
-export const SLAM_INTERVAL_MS = 5000;
-const DOUBLE_SLAM_EVERY = 3;
 // The fist's 110px contact slot is 116px below the wall anchor and 24px deep.
 export const SLAM_WIDTH = 110;
 export const SLAM_Y = 126 + 116 + 12;
@@ -136,12 +151,12 @@ function slamLane(x, hand) {
   return { hand, x, y: SLAM_Y, width: SLAM_WIDTH, top: FLOOR.top, bottom: FLOOR.bottom };
 }
 
-export function slamLanes(players, slamCount) {
+export function slamLanes(players, slamCount, doubleSlamEvery) {
   const index = slamCount % players.length;
   const x = players[index].x;
   // The boss faces the party, so its right hand appears on screen left.
   const onLeft = x < ARENA.width / 2;
-  if ((slamCount + 1) % DOUBLE_SLAM_EVERY !== 0) {
+  if ((slamCount + 1) % doubleSlamEvery !== 0) {
     return [slamLane(x, onLeft ? 'right' : 'left')];
   }
 

@@ -1,10 +1,11 @@
 ﻿import { matchMaker, Room } from '@colyseus/core';
 import { readArenaTicket } from '../roomTicket.js';
 import { startAttack, advanceAttack, SLAM_TIMING, BITE_TIMING } from '../rules/bossTimeline.js';
+import { BossMotion } from '../rules/bossMotion.js';
 import { bossBalance, HERO_STATS, hitsBoss, swordHitsBoss,
-  ARENA, FLOOR, BOSS, weaponGrip, outsideArena, ARROW_VOLLEY, SHIELD, damagePlayer, GROVE, healInGrove, SLAM_FIRST_MS,
-  BITE_ZONE, BITE_DAMAGE, BITE_COOLDOWN_MS, inBiteZone,
-  slamLanes, SLAM_DAMAGE, PULSE_ANGLES,
+  ARENA, FLOOR, weaponGrip, outsideArena, ARROW_VOLLEY, SHIELD, damagePlayer, GROVE, healInGrove, SLAM_FIRST_MS,
+  biteZone, BITE_DAMAGE, BITE_COOLDOWN_MS, inBiteZone,
+  slamLanes, touchesSlam, slamExit, slamPellets, SLAM_DAMAGE,
   PULSE_SPEED, PULSE_DAMAGE, hitsPlayer, SWING_CUT_MS, SWING_CONTACT_MS, SWING_DURATION_MS } from '../rules/combat.js';
 
 const Q_COOLDOWNS = {
@@ -14,6 +15,7 @@ const Q_COOLDOWNS = {
 };
 
 const COUNTDOWN_MS = 3000;
+const KNOCKBACK_MS = 150;
 // Keep party clients in the arena for the collapse and a short network margin.
 const VICTORY_DISPLAY_MS = 1650;
 const LOAD_TIMEOUT_MS = 60_000;
@@ -29,6 +31,7 @@ export class ArenaRoom extends Room {
   nextSoundId = 0;
   balance = bossBalance([{ hero: 'archer' }]);
   bossHp = this.balance.maxHp;
+  boss = new BossMotion();
   pulses = new Map();
   groves = new Set();
   nextPulseId = 0;
@@ -56,6 +59,7 @@ export class ArenaRoom extends Room {
     this.pulses.clear();
     this.groves.clear();
     this.elapsedMs = 0;
+    this.boss = new BossMotion();
     this.nextSlamAt = SLAM_FIRST_MS;
     this.nextBiteAt = 0;
     this.slamCount = 0;
@@ -75,7 +79,7 @@ export class ArenaRoom extends Room {
       moveX: 0, moveY: 0, aimX: 0, aimY: -1, moving: false, facing: 'right',
       hitUntil: 0, lastDamage: 0, lastInput: Date.now(), nextAttackAt: 0,
       nextAbilityAt: 0, shieldUntil: 0, healUntil: 0, lastHeal: 0, nextGroveHealAt: 0,
-      volley: null, swing: null,
+      volley: null, swing: null, knockback: null,
     };
   }
 
@@ -195,7 +199,7 @@ export class ArenaRoom extends Room {
     // Use the warrior's position at contact, with the direction locked at wind-up.
     swing.contacted = true;
     const { damage, reach, halfAngle } = HERO_STATS.warrior;
-    if (swordHitsBoss(weaponGrip(player), swing.angle, reach, halfAngle)) {
+    if (swordHitsBoss(weaponGrip(player), swing.angle, reach, halfAngle, this.boss.bounds)) {
       this.bossHp = Math.max(0, this.bossHp - damage);
       this.cue('sword_hit', player.x);
     }
@@ -206,18 +210,19 @@ export class ArenaRoom extends Room {
     if (this.elapsedMs >= this.nextSlamAt) return this.startSlam();
     if (this.elapsedMs < this.nextBiteAt) return;
 
+    const zone = biteZone(this.boss.x);
     for (const player of this.players.values()) {
-      if (!player.active || player.hp <= 0 || !inBiteZone(player)) continue;
-      this.attack = startAttack('bite', BITE_ZONE, BITE_TIMING, this.elapsedMs);
+      if (!player.active || player.hp <= 0 || !inBiteZone(player, zone)) continue;
+      this.attack = startAttack('bite', zone, BITE_TIMING, this.elapsedMs);
       this.nextBiteAt = this.elapsedMs + BITE_COOLDOWN_MS;
       return;
     }
   }
 
-  impactBite() {
+  impactBite(zone) {
     // Anyone still in reach at contact can be hit, including late arrivals.
     for (const player of this.players.values()) {
-      if (inBiteZone(player)) this.hitPlayer(player, BITE_DAMAGE);
+      if (inBiteZone(player, zone)) this.hitPlayer(player, BITE_DAMAGE);
     }
   }
 
@@ -225,7 +230,7 @@ export class ArenaRoom extends Room {
     const targets = [...this.players.values()].filter(player => player.active && player.hp > 0);
     if (!targets.length) return;
     // Lock both positions now, even if a target moves or disconnects during the warning.
-    const lanes = slamLanes(targets, this.slamCount, this.balance.doubleSlamEvery);
+    const lanes = slamLanes(targets, this.slamCount, this.balance.doubleSlamEvery, this.boss.x);
     this.slamCount++;
     // A bite can delay a slam. Start its full warning when the boss is free.
     this.attack = startAttack('slam', lanes, SLAM_TIMING, this.elapsedMs);
@@ -234,17 +239,48 @@ export class ArenaRoom extends Room {
 
   impactSlam(lanes) {
     for (const player of this.players.values()) {
-      if (lanes.some(lane => Math.abs(player.x - lane.x) <= lane.width / 2)) {
-        this.hitPlayer(player, SLAM_DAMAGE);
+      if (!player.active || player.hp <= 0) continue;
+      const lane = lanes.find(lane => touchesSlam(player, lane));
+      if (!lane) continue;
+
+      const exit = slamExit(player, lane, lanes);
+      this.hitPlayer(player, SLAM_DAMAGE);
+      player.moving = false;
+      if (player.hp === 0) {
+        // A lethal hit can end the fight before the next movement tick.
+        Object.assign(player, exit);
+      } else {
+        player.knockback = { x: player.x, y: player.y, exit, startedAt: this.elapsedMs };
       }
     }
+
     this.cue('pellet_fire', lanes.length === 1 ? lanes[0].x : ARENA.width / 2);
     for (const lane of lanes) {
-      for (const angle of PULSE_ANGLES) {
+      for (const { delayMs, ...pellet } of slamPellets(lane)) {
         const id = String(this.nextPulseId++);
-        this.pulses.set(id, { id, x: lane.x, y: lane.y, dx: Math.sin(angle), dy: Math.cos(angle) });
+        this.pulses.set(id, { id, ...pellet, launchAt: this.elapsedMs + delayMs });
       }
     }
+  }
+
+  movePlayer(player, seconds) {
+    const push = player.knockback;
+    if (push) {
+      // Ignore movement input until the player has cleared the fist.
+      const t = Math.min(1, (this.elapsedMs - push.startedAt) / KNOCKBACK_MS);
+      player.x = push.x + (push.exit.x - push.x) * t;
+      player.y = push.y + (push.exit.y - push.y) * t;
+      if (t === 1) player.knockback = null;
+      return;
+    }
+
+    // Stop if a browser loses focus or stops sending input.
+    if (Date.now() - player.lastInput > 500) player.moveX = player.moveY = 0;
+    const x = clamp(player.x + player.moveX * player.speed * seconds, FLOOR.left, FLOOR.right);
+    const y = clamp(player.y + player.moveY * player.speed * seconds, FLOOR.top, FLOOR.bottom);
+    player.moving = x !== player.x || y !== player.y;
+    player.x = x;
+    player.y = y;
   }
 
   finishRun(outcome) {
@@ -261,6 +297,8 @@ export class ArenaRoom extends Room {
       player.shieldUntil = 0;
       player.healUntil = 0;
       player.hitUntil = 0;
+      if (player.knockback) Object.assign(player, player.knockback.exit);
+      player.knockback = null;
     }
 
     if (!this.lobbyId) return;
@@ -370,26 +408,26 @@ export class ArenaRoom extends Room {
         if (this.countdownMs === 0) this.loadTimeout.clear();
       } else if (this.canPlay && [...this.players.values()].some(player => player.active)) {
         this.elapsedMs += tickMs;
+        const previousBossX = this.boss.x;
+        // Keep the mouth over its warning until the bite has fully recovered.
+        if (this.attack?.kind !== 'bite') this.boss.advance(tickMs);
         this.startBossAttack();
         for (const player of this.players.values()) {
-          // Stop if a browser loses focus or stops sending input.
-          if (Date.now() - player.lastInput > 500) player.moveX = player.moveY = 0;
-          const x = clamp(player.x + player.moveX * player.speed * seconds, FLOOR.left, FLOOR.right);
-          const y = clamp(player.y + player.moveY * player.speed * seconds, FLOOR.top, FLOOR.bottom);
-          player.moving = x !== player.x || y !== player.y;
-          player.x = x;
-          player.y = y;
+          this.movePlayer(player, seconds);
           this.updateSwing(player);
           this.updateVolley(player);
         }
         this.attack = advanceAttack(this.attack, this.elapsedMs, attack => {
           if (attack.kind === 'slam') this.impactSlam(attack.target);
-          if (attack.kind === 'bite') this.impactBite();
+          if (attack.kind === 'bite') this.impactBite(attack.target);
         });
+        const bounds = this.boss.bounds;
+        const slideX = this.boss.x - previousBossX;
         for (const [id, shot] of this.projectiles) {
           const nextX = shot.x + shot.dx * shot.speed * seconds;
           const nextY = shot.y + shot.dy * shot.speed * seconds;
-          if (hitsBoss(shot.x, shot.y, nextX, nextY)) {
+          // Sweep in the moving head's frame so it can slide into a passing shot.
+          if (hitsBoss(shot.x + slideX, shot.y, nextX, nextY, bounds)) {
             this.bossHp = Math.max(0, this.bossHp - shot.damage);
             if (shot.kind === 'arrow' && !this.sounds.some(sound => sound.key === 'arrow_hit')) {
               this.cue('arrow_hit', nextX);
@@ -403,8 +441,10 @@ export class ArenaRoom extends Room {
           }
         }
         for (const [id, pulse] of this.pulses) {
-          const nextX = pulse.x + pulse.dx * PULSE_SPEED * seconds;
-          const nextY = pulse.y + pulse.dy * PULSE_SPEED * seconds;
+          if (pulse.launchAt > this.elapsedMs) continue;
+          const travel = PULSE_SPEED * Math.min(tickMs, this.elapsedMs - pulse.launchAt) / 1000;
+          const nextX = pulse.x + pulse.dx * travel;
+          const nextY = pulse.y + pulse.dy * travel;
           let hit = false;
           for (const player of this.players.values()) {
             if (!hitsPlayer(pulse.x, pulse.y, nextX, nextY, player.x, player.y - 2)) continue;
@@ -441,13 +481,14 @@ export class ArenaRoom extends Room {
       this.broadcast('combat', { projectiles: Array.from(this.projectiles.values()),
         bossHp: this.bossHp, bossMaxHp: this.balance.maxHp,
         sounds: this.sounds.splice(0),
-        pulses: Array.from(this.pulses.values()),
+        pulseSpeed: PULSE_SPEED,
+        pulses: [...this.pulses.values()].filter(pulse => pulse.launchAt <= this.elapsedMs),
         groves: Array.from(this.groves, grove => ({
           x: grove.x, y: grove.y, radius: GROVE.radius,
           remainingMs: grove.expiresAt - this.elapsedMs,
         })),
         countdown: this.countdownMs === null ? null : Math.ceil(this.countdownMs / 1000),
-        boss: BOSS,
+        boss: this.boss.bounds,
         attack: this.attack && {
           kind: this.attack.kind, phase: this.attack.phase, progress: this.attack.progress,
           elapsedMs: this.elapsedMs - this.attack.startedAt,
@@ -523,6 +564,8 @@ export class ArenaRoom extends Room {
     }
 
     player.active = false;
+    if (player.knockback) Object.assign(player, player.knockback.exit);
+    player.knockback = null;
     player.volley = null;
     player.swing = null;
     player.moving = false;

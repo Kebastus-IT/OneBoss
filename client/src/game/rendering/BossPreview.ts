@@ -14,13 +14,15 @@ const fists = { left, right }
 const slot = layouts.left.panels.find(panel => panel.id === 'impact-cap')!.slot
 const impactOffsetY = slot.y + slot.depth / 2
 type Hand = keyof typeof fists
-type FloorWarning = Pick<SlamLane, 'x' | 'width' | 'top' | 'bottom'>
 
 export class BossPreview {
   private face: Phaser.GameObjects.Sprite
+  private previousX: number
+  private targetX: number
+  private movedAt = 0
   private fists: Record<Hand, Phaser.GameObjects.Sprite>
   private effects: Record<Hand, SlamEffects>
-  private warnings: Phaser.GameObjects.Rectangle[]
+  private warnings: Phaser.GameObjects.Graphics[]
   private bossMarker: Phaser.GameObjects.Text
   private slamMarkers: Phaser.GameObjects.Text[]
   private pelletMarker: Phaser.GameObjects.Text
@@ -46,14 +48,27 @@ export class BossPreview {
 
   constructor(private readonly scene: Phaser.Scene, bounds: CombatState['boss']) {
     const center = (bounds.left + bounds.right) / 2
+    this.previousX = this.targetX = center
     this.face = scene.add.sprite(center, bounds.top, 'boss-idle', 0).setOrigin(0.5, 0)
-    this.warnings = [0, 1].map(() => scene.add.rectangle(0, 0, 1, 1, 0xff5733, 0.32)
-      .setOrigin(0.5, 0).setStrokeStyle(2, 0xff8b5b).setVisible(false))
+    this.warnings = [scene.add.graphics(), scene.add.graphics()]
     this.fists = { left: this.createFist(scene, 'left'), right: this.createFist(scene, 'right') }
     this.effects = { left: new SlamEffects(scene, 'left'), right: new SlamEffects(scene, 'right') }
     this.bossMarker = this.marker(scene, '#ffda83')
     this.slamMarkers = this.warnings.map(() => this.marker(scene, '#ff9870'))
     this.pelletMarker = this.marker(scene, '#ff9870')
+  }
+
+  syncPosition(bounds: CombatState['boss'], now: number) {
+    this.previousX = this.targetX
+    this.targetX = (bounds.left + bounds.right) / 2
+    this.movedAt = now
+  }
+
+  updatePosition(now: number) {
+    // Interpolate between server snapshots without predicting the next turn.
+    const t = Phaser.Math.Clamp((now - this.movedAt) / 50, 0, 1)
+    this.face.x = Math.round(this.previousX + (this.targetX - this.previousX) * t)
+    return this.face.x
   }
 
   private marker(scene: Phaser.Scene, color: string) {
@@ -86,11 +101,17 @@ export class BossPreview {
     this.fists[hand].setPosition(x, y).setFrame(pose).setVisible(true)
   }
 
-  private showWarning(index: number, { x, width, top, bottom }: FloorWarning) {
-    this.warnings[index].setSize(width, bottom - top).setPosition(x, top).setVisible(true)
+  private showWarning(index: number, x: number, sections: SlamLane['sections']) {
+    const floor = this.warnings[index]
+    floor.fillStyle(0xff5733, 0.32).lineStyle(1, 0xff8b5b)
+    for (const { width, top, bottom } of sections) {
+      floor.fillRect(x - width / 2, top, width, bottom - top)
+      floor.strokeRect(x - width / 2, top, width, bottom - top)
+    }
   }
 
   startDefeat(now: number) {
+    this.face.x = Math.round(this.targetX)
     this.showAttack(null, now)
     this.bossMarker.setVisible(false)
     this.pelletMarker.setVisible(false)
@@ -111,7 +132,7 @@ export class BossPreview {
     const warning = attack?.phase === 'warning' || attack?.phase === 'windup'
     if (warning || !attack) this.impactShown = false
     this.warningLanes = warning && attack.kind === 'slam' ? attack.target : []
-    for (const rectangle of this.warnings) rectangle.setVisible(false)
+    for (const floor of this.warnings) floor.clear()
     this.fists.left.setVisible(false)
     this.fists.right.setVisible(false)
     this.effects.left.hide()
@@ -125,7 +146,7 @@ export class BossPreview {
     // The floor warning appears before the exported animation begins.
     const elapsed = attack.elapsedMs - attack.leadMs
     if (attack.kind === 'bite') {
-      if (warning) this.showWarning(0, attack.target)
+      if (warning) this.showWarning(0, attack.target.x, [attack.target])
       this.showFace('boss-bite', Math.max(0, elapsed))
       return
     }
@@ -143,7 +164,7 @@ export class BossPreview {
     if (warning && elapsed >= 0) this.showFace(tell, elapsed)
     else this.showFace('boss-idle', now)
     lanes.forEach((lane, index) => {
-      if (warning) this.showWarning(index, lane)
+      if (warning) this.showWarning(index, lane.x, lane.sections)
       this.showFist(lane.hand, lane.x, lane.y - impactOffsetY, elapsed, !warning)
     })
   }

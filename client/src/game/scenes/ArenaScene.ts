@@ -33,7 +33,12 @@ export class ArenaScene extends Phaser.Scene {
     swing?: SwordSwing
   }>()
   private projectiles = new Map<string, Phaser.GameObjects.Image | Phaser.GameObjects.Graphics>()
-  private pulses = new Map<string, Phaser.GameObjects.Image>()
+  private pulses = new Map<string, {
+    sprite: Phaser.GameObjects.Image
+    pulse: CombatState['pulses'][number]
+  }>()
+  private pulseSpeed = 0
+  private pulseTime = 0
   private localPlayer?: Player
   private shields!: Phaser.GameObjects.Graphics
   private groves!: Phaser.GameObjects.Graphics
@@ -270,6 +275,7 @@ export class ArenaScene extends Phaser.Scene {
     this.countdown = state.countdown
     if (this.localActive) {
       this.boss ??= new BossPreview(this, state.boss)
+      this.boss.syncPosition(state.boss, this.time.now)
     }
     const listener = this.followedId && this.players.get(this.followedId)
     if (this.outcome === 'playing' && state.outcome !== 'playing') this.finishFight(state)
@@ -281,20 +287,19 @@ export class ArenaScene extends Phaser.Scene {
     if (listener) this.audio.sync(state, listener.player, this.time.now)
     this.renderGroves(state.groves)
     this.renderAttacks(state)
+    this.pulseSpeed = state.pulseSpeed
+    this.pulseTime = this.time.now
     const pulseIds = new Set(state.pulses.map(pulse => pulse.id))
-    for (const [id, sprite] of this.pulses) {
+    for (const [id, { sprite }] of this.pulses) {
       if (!pulseIds.has(id)) {
         sprite.destroy()
         this.pulses.delete(id)
       }
     }
     for (const pulse of state.pulses) {
-      let sprite = this.pulses.get(pulse.id)
-      if (!sprite) {
-        sprite = this.add.image(pulse.x, pulse.y, textures.pulse[0]).setDisplaySize(8, 8).setDepth(6)
-        this.pulses.set(pulse.id, sprite)
-      }
-      sprite.setPosition(pulse.x, pulse.y)
+      const sprite = this.pulses.get(pulse.id)?.sprite ??
+        this.add.image(pulse.x, pulse.y, textures.pulse[0]).setDisplaySize(8, 8).setDepth(6)
+      this.pulses.set(pulse.id, { sprite, pulse })
     }
     if (state.outcome !== 'victory') {
       this.boss?.showAttack(state.attack, this.time.now)
@@ -341,6 +346,9 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   update(time: number) {
+    if (this.boss && this.outcome === 'playing') {
+      this.meters.moveBoss(this.boss.updatePosition(this.time.now))
+    }
     this.boss?.updateDefeat(this.time.now)
     this.boss?.updateMarkers(this.cameras.main)
     const abilityPressed = this.controls.abilityPressed()
@@ -351,7 +359,12 @@ export class ArenaScene extends Phaser.Scene {
     }
     if (this.localActive) {
       const pulseTexture = textures.pulse[Math.floor(time / 250) % 2]
-      for (const pulse of this.pulses.values()) pulse.setTexture(pulseTexture)
+      // Move between snapshots, but never predict past one 50ms server tick.
+      const travel = this.pulseSpeed * Math.min(50, this.time.now - this.pulseTime) / 1000
+      for (const { sprite, pulse } of this.pulses.values()) {
+        sprite.setPosition(pulse.x + pulse.dx * travel, pulse.y + pulse.dy * travel)
+        if (sprite.texture.key !== pulseTexture) sprite.setTexture(pulseTexture)
+      }
     }
     if (this.ownId && time - this.lastPing >= 2000) {
       this.lastPing = time

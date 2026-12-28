@@ -2,6 +2,7 @@ import { CloseCode, matchMaker, Room } from '@colyseus/core';
 import Lobby, { settingsSchema } from '../../models/Lobby.js';
 import { issueArenaTicket, readTicket } from '../roomTicket.js';
 import { createPartyArena } from '../arenaRooms.js';
+import { fightResult, recordMatch } from '../matches.js';
 
 export const HEROES = ['archer', 'warrior', 'druid'];
 
@@ -186,9 +187,29 @@ export class LobbyRoom extends Room {
         this.arenaId = null;
         this.lastOutcome = outcome;
         for (const member of this.members.values()) member.ready = false;
+        await this.recordFight(arena, outcome);
         await Lobby.updateOne({ _id: this.roomId }, { status: 'waiting' });
         await this.sync();
         await arena?.disconnect();
+    }
+
+    // A victory or a defeat goes to the players' profiles (game/matches.js), read from the
+    // arena before it closes. A failure is logged: the party must still get back to the lobby.
+    async recordFight(arena, outcome) {
+        try {
+            const result = fightResult(arena, outcome);
+            if (result) await recordMatch({ lobbyId: this.roomId, lobbyName: this.lobby?.name, result });
+        } catch (error) {
+            console.error(`Lobby ${this.roomId}: the fight was not recorded:`, error);
+        }
+    }
+
+    // The account is being deleted: out of the lobby (and its fight) now, and its open page let go
+    async removeAccount(userId) {
+        const sessionId = this.members.get(userId)?.sessionId;
+        await this.drop(userId);
+        // As if they pressed Leave: their page goes to the room list, which sends it to sign in
+        if (sessionId) this.clients.getById(sessionId)?.leave(CloseCode.CONSENTED);
     }
 
     // Takes a player out of the lobby for good

@@ -39,7 +39,7 @@ export const WINDOW = {
 }
 
 // Sprites by name, with the state after a colon: 'field_focus', 'btn_red:hover', 'title_new_room'
-function sheetFrom(src, spec) {
+export function sheetFrom(src, spec) {
   return {
     src,
     size: [spec.size.w, spec.size.h],

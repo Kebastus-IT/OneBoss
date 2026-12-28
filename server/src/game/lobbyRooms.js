@@ -35,3 +35,12 @@ export async function reopenLobbyRooms() {
     for (const { id } of lobbies) await openLobbyRoom(id);
     return lobbies.length;
 }
+
+// Takes a player out of whatever lobby they are in: for a deleted account
+export async function leaveLobby(userId) {
+    const lobby = await Lobby.findOne({ 'players.user': userId }).select('_id');
+    if (!lobby) return;
+    const room = matchMaker.getLocalRoomById(lobby.id);
+    if (room) await room.removeAccount(userId);
+    else await Lobby.removePlayer(lobby.id, userId);
+}

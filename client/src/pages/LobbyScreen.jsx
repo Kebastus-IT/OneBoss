@@ -5,7 +5,6 @@ import { createLobby, joinLobby, listLobbies, myLobby } from '../api/lobbies.js'
 import LobbyList from '../components/lobby/LobbyList.jsx'
 import { getLobbyScale, messageFor } from '../components/lobby/lobbyUi.js'
 import { usePixelScale } from '../lib/sprite.js'
-import { stubPath } from '../utils/stubPath.js'
 import './LobbyScreen.css'
 
 // The list asks again this often while it is on screen, so cards stay close to the truth
@@ -176,7 +175,7 @@ export default function LobbyScreen() {
           onBackToRoom={(id) => navigate(`/room/${id}`)}
           onRefresh={() => refresh()}
           onPage={(n) => refresh(n)}
-          onProfile={() => navigate(stubPath('Список комнат: PROFILE'))}
+          onProfile={() => navigate('/profile')}
           onLogOut={logOut}
           onDismiss={() => setNotice(null)}
         />

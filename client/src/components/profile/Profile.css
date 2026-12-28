@@ -1,0 +1,164 @@
+/* The profile screen (ProfileView.jsx and its parts), on top of LobbyKit.css and LobbyList.css */
+
+/* Colours of the layout: ink (the default of .kit-text), ink2, dim and empty */
+.profile-ink2 {
+  color: #a29fae;
+  text-shadow: none;
+}
+
+.profile-dim {
+  color: #77748a;
+  text-shadow: none;
+}
+
+.profile-empty {
+  color: #5d5c6a;
+  text-shadow: none;
+}
+
+/* The tile numbers: Tiny5 at 16, shadow one pixel down and one down-right */
+.profile-big {
+  font-size: calc(var(--s) * 16px);
+  line-height: calc(var(--s) * 18px);
+  text-shadow:
+    0 var(--px1) 0 #101014,
+    var(--px1) var(--px1) 0 #101014;
+}
+
+.profile-big.profile-empty {
+  text-shadow: none;
+}
+
+.profile-centre {
+  text-align: center;
+}
+
+.profile-right {
+  text-align: right;
+}
+
+.profile-cut {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Lists and groups only hold their parts, which are placed against the whole scene */
+.profile-group {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+.profile-group > * {
+  margin: 0;
+}
+
+.profile-group button,
+.profile-group [role='tab'] {
+  pointer-events: auto;
+}
+
+/* Tabs: normal, pointed at, picked. The word is lit on the last two. */
+.profile-tab.kit-box {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.profile-tab:hover {
+  --frame: 1;
+}
+
+.profile-tab[aria-selected='true'] {
+  --frame: 2;
+
+  cursor: default;
+}
+
+.profile-tab:focus-visible,
+.profile-password:focus-visible {
+  outline: none;
+}
+
+.profile-tab:focus-visible {
+  outline: var(--px1) solid var(--focus);
+  outline-offset: calc(var(--px1) * -1);
+}
+
+.profile-tab__lit,
+.profile-tab:hover .profile-tab__dim,
+.profile-tab[aria-selected='true'] .profile-tab__dim {
+  display: none;
+}
+
+.profile-tab:hover .profile-tab__lit,
+.profile-tab[aria-selected='true'] .profile-tab__lit {
+  display: block;
+}
+
+/* DELETE ACCOUNT: the screen dimmed behind the window */
+.profile-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  background: #08060cc8;
+}
+
+.profile-modal__scene {
+  --px1: calc(var(--s) * 1px);
+  --focus: #ffc83d;
+
+  position: relative;
+}
+
+.profile-modal__form {
+  display: contents;
+}
+
+/* The password field shows a dot for every letter, and its own caret while typing */
+.profile-password {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font-size: 1px;
+}
+
+.profile-caret {
+  position: absolute;
+  display: none;
+  width: var(--px1);
+  background: #e0dce8;
+  pointer-events: none;
+  animation: profile-blink 1s steps(1, end) infinite;
+}
+
+.profile-password:focus ~ .profile-caret {
+  display: block;
+}
+
+@keyframes profile-blink {
+  50% {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-caret {
+    animation: none;
+  }
+}

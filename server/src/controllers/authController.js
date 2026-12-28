@@ -53,8 +53,13 @@ export function checkUser(req, res) {
 }
 
 export function logout(req, res) {
-    res.clearCookie('token', cookieOptions);
+    clearAuthCookie(res);
     return res.json({ ok: true });
+}
+
+// Signs the browser out (also after the account is deleted, controllers/profileController.js)
+export function clearAuthCookie(res) {
+    res.clearCookie('token', cookieOptions);
 }
 
 // remember = false: a cookie without maxAge, which the browser drops when it is closed

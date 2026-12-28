@@ -3,6 +3,7 @@ import EntryScreens from './pages/EntryScreens.jsx'
 import JoinScreen from './pages/JoinScreen.jsx'
 import LobbyScreen from './pages/LobbyScreen.jsx'
 import NewRoomDialog from './pages/NewRoomDialog.jsx'
+import ProfileScreen from './pages/ProfileScreen.jsx'
 import RoomScreen from './pages/RoomScreen.jsx'
 import StubPage from './pages/StubPage.jsx'
 
@@ -24,6 +25,8 @@ export default function App() {
         {/* A room and an invite link that leads into one */}
         <Route path="/room/:id" element={<RoomScreen />} />
         <Route path="/join/:code" element={<JoinScreen />} />
+        {/* The player's own profile: stats, history, deleting the account */}
+        <Route path="/profile" element={<ProfileScreen />} />
         <Route path="/stub" element={<StubPage />} />
         {/* Any address that has no screen yet also lands on the stub */}
         <Route path="*" element={<StubPage />} />
